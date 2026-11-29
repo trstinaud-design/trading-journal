@@ -31,9 +31,14 @@ type Props = {
 const MONTHS_FR = ["Janvier", "Février", "Mars", "Avril", "Mai", "Juin", "Juillet", "Août", "Septembre", "Octobre", "Novembre", "Décembre"];
 
 export function DashboardView({ trades, comptes, setups, niveaux }: Props) {
-  const [account, setAccount] = useState<string>("all");
+  // Multi-sélection de comptes : tableau vide = tous les comptes
+  const [accts, setAccts] = useState<string[]>([]);
   const [year, setYear] = useState<string>("all");   // "all" | "2026"...
   const [month, setMonth] = useState<string>("all");  // "all" | "0".."11"
+  const allAccounts = accts.length === 0;
+  function toggleAcct(id: string) {
+    setAccts((prev) => prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]);
+  }
 
   const setupLabels = useMemo(() => Object.fromEntries(setups.map((s) => [s.id, s.nom])), [setups]);
   const niveauLabels = useMemo(() => Object.fromEntries(niveaux.map((n) => [n.id, n.nom])), [niveaux]);
@@ -44,14 +49,14 @@ export function DashboardView({ trades, comptes, setups, niveaux }: Props) {
     [trades],
   );
 
-  // Filtre par compte + année + mois
+  // Filtre par compte(s) + année + mois
   const list = useMemo(() => trades.filter((t) => {
-    if (account !== "all" && t.compte_id !== account) return false;
+    if (accts.length > 0 && !accts.includes(t.compte_id ?? "")) return false;
     const d = new Date(t.date_entree);
     if (year !== "all" && d.getFullYear() !== Number(year)) return false;
     if (month !== "all" && d.getMonth() !== Number(month)) return false;
     return true;
-  }), [trades, account, year, month]);
+  }), [trades, accts, year, month]);
 
   const periodLabel = year === "all"
     ? (month === "all" ? "Depuis le début" : `${MONTHS_FR[Number(month)]} (toutes années)`)
@@ -76,25 +81,26 @@ export function DashboardView({ trades, comptes, setups, niveaux }: Props) {
 
   const pf = k.profitFactor === Infinity ? "∞" : k.profitFactor.toFixed(2);
 
-  const selectedCompte = comptes.find((c) => c.id === account);
-  const capitalInitial = account === "all"
-    ? comptes.reduce((s, c) => s + c.capital_initial, 0)
-    : selectedCompte?.capital_initial ?? 0;
+  // Capital = somme des comptes sélectionnés (ou tous)
+  const comptesActifs = allAccounts ? comptes : comptes.filter((c) => accts.includes(c.id));
+  const capitalInitial = comptesActifs.reduce((s, c) => s + c.capital_initial, 0);
+  const comptesLabel = allAccounts
+    ? "Tous les comptes"
+    : comptesActifs.map((c) => c.nom).join(", ");
   // P&L % = gain net en $ rapporté au capital initial (comme mitradacademy)
   const pnlPct = capitalInitial > 0 ? (k.totalUsd / capitalInitial) * 100 : 0;
 
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
+        <div className="min-w-0">
           <h1 className="bg-gradient-to-r from-foreground to-foreground/60 bg-clip-text text-3xl font-bold">Dashboard</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {list.length} trade{list.length > 1 ? "s" : ""} · {periodLabel}
-            {account !== "all" && selectedCompte && <> · {selectedCompte.nom}</>}
+          <p className="mt-1 truncate text-sm text-muted-foreground">
+            {list.length} trade{list.length > 1 ? "s" : ""} · {periodLabel} · {comptesLabel}
           </p>
         </div>
 
-        {/* Sélecteurs : Année · Mois · Compte */}
+        {/* Sélecteurs : Année · Mois */}
         <div className="flex flex-wrap items-center gap-2">
           <Select value={year} onValueChange={setYear}>
             <SelectTrigger className="w-32"><SelectValue /></SelectTrigger>
@@ -110,26 +116,40 @@ export function DashboardView({ trades, comptes, setups, niveaux }: Props) {
               {MONTHS_FR.map((m, i) => <SelectItem key={i} value={String(i)}>{m}</SelectItem>)}
             </SelectContent>
           </Select>
-          <Wallet className="h-4 w-4 text-muted-foreground" />
-          <Select value={account} onValueChange={setAccount}>
-            <SelectTrigger className="w-52"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">🌐 Tous les comptes ({comptes.length})</SelectItem>
-              {comptes.map((c) => (
-                <SelectItem key={c.id} value={c.id}>
-                  {c.nom}{c.statut === "crame" ? " 🔒" : ""} · {c.type}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
         </div>
       </div>
 
-      {selectedCompte?.statut === "crame" && (
-        <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-400">
-          🔒 Compte <strong>cramé</strong> — historique et statistiques consultables, mais en lecture seule (aucun nouveau trade possible).
-        </div>
-      )}
+      {/* Multi-sélection de comptes (cumulables) */}
+      <div className="flex flex-wrap items-center gap-2">
+        <Wallet className="h-4 w-4 text-muted-foreground" />
+        <button
+          type="button"
+          onClick={() => setAccts([])}
+          className={cn(
+            "rounded-full border px-3 py-1 text-xs font-medium transition-colors",
+            allAccounts ? "border-primary bg-primary/15 text-primary" : "border-border text-muted-foreground hover:bg-accent",
+          )}
+        >🌐 Tous</button>
+        {comptes.map((c) => {
+          const on = accts.includes(c.id);
+          return (
+            <button
+              key={c.id}
+              type="button"
+              onClick={() => toggleAcct(c.id)}
+              className={cn(
+                "rounded-full border px-3 py-1 text-xs font-medium transition-colors",
+                on ? "border-primary bg-primary/15 text-primary" : "border-border text-muted-foreground hover:bg-accent",
+              )}
+            >
+              {c.nom}{c.statut === "crame" ? " 🔒" : ""}
+            </button>
+          );
+        })}
+        {!allAccounts && (
+          <span className="text-xs text-muted-foreground">({comptesActifs.length} sélectionné{comptesActifs.length > 1 ? "s" : ""} · capital {capitalInitial.toLocaleString()}$)</span>
+        )}
+      </div>
 
       {/* A. KPIs Globaux */}
       <div className="grid gap-4 md:grid-cols-3 lg:grid-cols-6">
