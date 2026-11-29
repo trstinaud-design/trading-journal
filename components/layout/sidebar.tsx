@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { LayoutDashboard, Plus, ListChecks, Images, Settings, LogOut, Sparkles, Wallet, Palette } from "lucide-react";
+import { LayoutDashboard, Plus, ListChecks, Images, Settings, LogOut, Sparkles, Wallet, Palette, CalendarDays } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils/cn";
 import { Button } from "@/components/ui/button";
@@ -9,6 +9,7 @@ import { ThemeToggle } from "./theme-toggle";
 
 const links = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { href: "/rapport", label: "Rapport hebdo", icon: CalendarDays },
   { href: "/trades/new", label: "Nouveau trade", icon: Plus, highlight: true },
   { href: "/trades", label: "Mes trades", icon: ListChecks },
   { href: "/insights", label: "Insights", icon: Sparkles },
