@@ -10,6 +10,7 @@ import { PerfTable } from "@/components/dashboard/perf-table";
 import { SessionPie } from "@/components/dashboard/session-pie";
 import { StreaksCard } from "@/components/dashboard/streaks-card";
 import { PeriodChart } from "@/components/dashboard/period-chart";
+import { BestPairCard } from "@/components/dashboard/best-pair-card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { computeKPIs, equityCurveR, byDayOfWeek, byCalendarDay, groupByKey, groupByArrayKey, computeStreaks, byPeriod } from "@/lib/analytics/metrics";
 import { cn } from "@/lib/utils/cn";
@@ -141,6 +142,9 @@ export function DashboardView({ trades, comptes, setups, niveaux }: Props) {
       </div>
 
       <StreaksCard streaks={streaks} />
+
+      {/* Meilleure / pire paire */}
+      <BestPairCard trades={list} />
 
       <div className="grid gap-4 lg:grid-cols-2">
         <EquityCurve data={equity} />

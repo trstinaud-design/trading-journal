@@ -9,6 +9,7 @@ import { DoWChart } from "@/components/dashboard/dow-chart";
 import { PerfTable } from "@/components/dashboard/perf-table";
 import { SessionPie } from "@/components/dashboard/session-pie";
 import { GroupedPerf } from "@/components/dashboard/grouped-perf";
+import { BestPairCard } from "@/components/dashboard/best-pair-card";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -147,6 +148,7 @@ export function WeeklyReport({ trades, comptes, setups, niveaux }: Props) {
         <Card className="card-glass"><CardContent className="p-10 text-center text-sm text-muted-foreground">Aucun trade sur cette semaine. Utilise les flèches pour voir une autre semaine.</CardContent></Card>
       ) : (
         <>
+          <BestPairCard trades={list} />
           <div className="grid gap-4 lg:grid-cols-2">
             <EquityCurve data={equity} />
             <DoWChart data={dow} />
