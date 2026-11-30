@@ -84,7 +84,6 @@ const STATUT_TRIGGER: Record<string, string> = {
 const SESSION_DOT: Record<string, string> = {
   asie: "bg-violet-400", londres: "bg-orange-400", ny: "bg-blue-400", hors_timing: "bg-rose-400",
 };
-const PAIRES_QUICK = ["XAUUSD", "EURUSD", "GBPUSD", "USDJPY", "GBPJPY", "US30", "NAS100"];
 
 /** Libellés lisibles pour l'affichage des erreurs. */
 const FIELD_LABELS: Record<string, string> = {
@@ -124,7 +123,8 @@ type Props = {
 };
 
 export function TradeForm({ comptes, setups: initialSetups, niveaux: initialNiveaux, initialTrade, existingImages, pairesRapides }: Props) {
-  const quickPairs = pairesRapides && pairesRapides.length ? pairesRapides : PAIRES_QUICK;
+  // Uniquement les paires de l'utilisateur (gérées dans Comptes). Aucune liste par défaut.
+  const quickPairs = pairesRapides ?? [];
   const router = useRouter();
   const [setups, setSetups] = useState(initialSetups);
   const [niveaux, setNiveaux] = useState(initialNiveaux);
@@ -419,6 +419,9 @@ export function TradeForm({ comptes, setups: initialSetups, niveaux: initialNive
                   className="flex items-center gap-1 rounded bg-muted px-2 py-0.5 text-[10px] hover:bg-accent"
                 >{pairIcons(p)} {p}</button>
               ))}
+              {quickPairs.length === 0 && (
+                <span className="text-[10px] text-muted-foreground">Ajoute tes paires dans « Comptes » pour les voir ici.</span>
+              )}
             </div>
           </div>
           <div className="space-y-1">
