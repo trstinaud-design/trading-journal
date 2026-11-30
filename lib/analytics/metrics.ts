@@ -94,6 +94,24 @@ export function byDayOfWeek(trades: Trade[]) {
   });
 }
 
+/** Performance par heure d'entrée (heure locale). Ne garde que les heures tradées. */
+export function byHour(trades: Trade[]) {
+  const buckets: Record<number, Trade[]> = {};
+  for (let h = 0; h < 24; h++) buckets[h] = [];
+  for (const t of trades) buckets[new Date(t.date_entree).getHours()].push(t);
+  return Array.from({ length: 24 }, (_, h) => h)
+    .filter((h) => buckets[h].length > 0)
+    .map((h) => {
+      const k = computeKPIs(buckets[h]);
+      return {
+        label: `${String(h).padStart(2, "0")}h`,
+        netR: Number(k.totalR.toFixed(2)),
+        winRate: Math.round(k.winRate * 100),
+        n: buckets[h].length,
+      };
+    });
+}
+
 /** Agrège par jour calendaire pour heatmap : { date: "YYYY-MM-DD", netR, netUsd, n } */
 export function byCalendarDay(trades: Trade[]) {
   const map = new Map<string, { netR: number; netUsd: number; n: number }>();

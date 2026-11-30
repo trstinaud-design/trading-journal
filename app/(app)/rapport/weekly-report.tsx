@@ -10,10 +10,11 @@ import { PerfTable } from "@/components/dashboard/perf-table";
 import { SessionPie } from "@/components/dashboard/session-pie";
 import { GroupedPerf } from "@/components/dashboard/grouped-perf";
 import { BestPairCard } from "@/components/dashboard/best-pair-card";
+import { HourChart } from "@/components/dashboard/hour-chart";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { computeKPIs, equityCurveR, byDayOfWeek, groupByKey, groupByArrayKey } from "@/lib/analytics/metrics";
+import { computeKPIs, equityCurveR, byDayOfWeek, byHour, groupByKey, groupByArrayKey } from "@/lib/analytics/metrics";
 import { cn } from "@/lib/utils/cn";
 import type { Trade, Setup, Niveau, Compte } from "@/types/database";
 
@@ -53,6 +54,7 @@ export function WeeklyReport({ trades, comptes, setups, niveaux }: Props) {
   const k = useMemo(() => computeKPIs(list), [list]);
   const equity = useMemo(() => equityCurveR(list), [list]);
   const dow = useMemo(() => byDayOfWeek(list), [list]);
+  const hours = useMemo(() => byHour(list), [list]);
   const bySetup = useMemo(() => groupByArrayKey(list, "setup_ids").filter((r) => r.totalTrades > 0), [list]);
   const byNiveau = useMemo(() => groupByArrayKey(list, "niveau_ids").filter((r) => r.totalTrades > 0), [list]);
   const byEmotion = useMemo(() => groupByKey(list, "emotion").filter((r) => r.totalTrades > 0), [list]);
@@ -153,6 +155,7 @@ export function WeeklyReport({ trades, comptes, setups, niveaux }: Props) {
             <EquityCurve data={equity} />
             <DoWChart data={dow} />
           </div>
+          <HourChart data={hours} />
           <div className="grid gap-4 lg:grid-cols-2">
             <PerfTable title="Performance par Setup" rows={bySetup} labels={setupLabels} columnLabel="Setup" />
             <PerfTable title="Performance par Niveau" rows={byNiveau} labels={niveauLabels} columnLabel="Niveau" />
