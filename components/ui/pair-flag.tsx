@@ -14,7 +14,7 @@ const SPECIAL_ICON: { test: (p: string) => boolean; icon: string }[] = [
   { test: (p) => p.startsWith("XAG") || p === "SILVER", icon: "🥈" },
   { test: (p) => p.includes("OIL") || p.startsWith("WTI") || p.startsWith("UKOIL") || p.startsWith("USOIL") || p.startsWith("BRENT"), icon: "🛢️" },
   { test: (p) => p.startsWith("US30") || p.startsWith("DJ") || p.startsWith("DOW"), icon: "🇺🇸" },
-  { test: (p) => p.startsWith("NAS") || p.startsWith("US100") || p.startsWith("NDX"), icon: "💻" },
+  { test: (p) => p.startsWith("NAS") || p.startsWith("US100") || p.startsWith("USTEC") || p.startsWith("NDX") || p.startsWith("USTECH"), icon: "📈" },
   { test: (p) => p.startsWith("SPX") || p.startsWith("US500") || p.startsWith("SP500"), icon: "📊" },
   { test: (p) => p.startsWith("GER") || p.startsWith("DAX") || p.startsWith("DE40"), icon: "🇩🇪" },
   { test: (p) => p.startsWith("UK100") || p.startsWith("FTSE"), icon: "🇬🇧" },

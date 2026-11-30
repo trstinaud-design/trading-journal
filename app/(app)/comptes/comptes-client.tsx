@@ -10,7 +10,8 @@ import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils/cn";
-import type { Compte, AccountType, AccountStatus } from "@/types/database";
+import { pairIcons } from "@/components/ui/pair-flag";
+import type { Compte, AccountType, AccountStatus, Paire } from "@/types/database";
 
 const ACCOUNT_TYPES: { value: AccountType; label: string; description: string }[] = [
   { value: "evaluation", label: "Évaluation Prop Firm", description: "Phase de challenge avant le compte financé" },
@@ -26,7 +27,7 @@ const TYPE_COLORS: Record<AccountType, string> = {
   demo: "bg-muted text-muted-foreground ring-1 ring-border",
 };
 
-export function ComptesClient({ comptes }: { comptes: Compte[] }) {
+export function ComptesClient({ comptes, paires }: { comptes: Compte[]; paires: Paire[] }) {
   const router = useRouter();
   const [nom, setNom] = useState("");
   const [type, setType] = useState<AccountType>("demo");
@@ -34,6 +35,24 @@ export function ComptesClient({ comptes }: { comptes: Compte[] }) {
   const [devise, setDevise] = useState("USD");
   const [risk, setRisk] = useState<number>(1);
   const [saving, setSaving] = useState(false);
+  const [newPaire, setNewPaire] = useState("");
+
+  async function addPaire() {
+    const sym = newPaire.trim().toUpperCase();
+    if (!sym) return;
+    const supabase = createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return;
+    const { error } = await supabase.from("paires").insert({ user_id: user.id, symbole: sym });
+    if (error) return toast.error(error.code === "23505" ? "Déjà ajoutée" : error.message);
+    setNewPaire(""); router.refresh(); toast.success(`${sym} ajoutée`);
+  }
+  async function removePaire(id: string) {
+    const supabase = createClient();
+    const { error } = await supabase.from("paires").delete().eq("id", id);
+    if (error) return toast.error(error.message);
+    router.refresh();
+  }
 
   async function add() {
     if (!nom.trim()) return toast.error("Nom requis");
@@ -232,6 +251,44 @@ export function ComptesClient({ comptes }: { comptes: Compte[] }) {
                 })}
               </tbody>
             </table>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* ═════ Paires rapides ═════ */}
+      <Card className="card-glass">
+        <CardHeader>
+          <CardTitle className="text-base">Paires rapides</CardTitle>
+          <CardDescription>
+            Les paires listées ici apparaissent comme <strong>boutons rapides</strong> dans « Nouveau trade ». Tu peux toujours taper n&apos;importe quelle autre paire à la main.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          <div className="flex gap-2">
+            <Input
+              placeholder="Ex : EURUSD, NAS100…"
+              value={newPaire}
+              onChange={(e) => setNewPaire(e.target.value.toUpperCase())}
+              onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addPaire(); } }}
+              className="uppercase sm:max-w-xs"
+            />
+            <Button onClick={addPaire}><Plus className="h-4 w-4" /> Ajouter</Button>
+          </div>
+
+          {paires.length === 0 ? (
+            <p className="text-sm text-muted-foreground">Aucune paire. Ajoute celles que tu trades (ex : EURUSD, NAS100) — ce seront tes boutons rapides.</p>
+          ) : (
+            <div className="flex flex-wrap gap-2">
+              {paires.map((p) => (
+                <span key={p.id} className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted/40 px-3 py-1 text-sm">
+                  <span className="text-base leading-none">{pairIcons(p.symbole)}</span>
+                  <span className="font-medium">{p.symbole}</span>
+                  <button type="button" onClick={() => removePaire(p.id)} className="ml-1 text-muted-foreground hover:text-destructive" aria-label={`Retirer ${p.symbole}`}>
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </span>
+              ))}
+            </div>
           )}
         </CardContent>
       </Card>

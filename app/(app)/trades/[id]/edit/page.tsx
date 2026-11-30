@@ -8,13 +8,15 @@ import type { Trade, TradeImage, ImageKind } from "@/types/database";
 export default async function EditTradePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const supabase = await createClient();
-  const [{ data: trade }, { data: comptes }, { data: setups }, { data: niveaux }, { data: imgs }] = await Promise.all([
+  const [{ data: trade }, { data: comptes }, { data: setups }, { data: niveaux }, { data: imgs }, { data: paires }] = await Promise.all([
     supabase.from("trades").select("*").eq("id", id).single(),
     supabase.from("comptes").select("*").order("created_at"),
     supabase.from("setups").select("*").order("nom"),
     supabase.from("niveaux").select("*").order("nom"),
     supabase.from("trade_images").select("*").eq("trade_id", id),
+    supabase.from("paires").select("symbole").order("symbole"),
   ]);
+  const pairesRapides = (paires as { symbole: string }[] | null)?.map((p) => p.symbole) ?? [];
 
   if (!trade) return notFound();
 
@@ -40,6 +42,7 @@ export default async function EditTradePage({ params }: { params: Promise<{ id: 
         niveaux={niveaux ?? []}
         initialTrade={trade as Trade}
         existingImages={existingImages}
+        pairesRapides={pairesRapides}
       />
     </div>
   );

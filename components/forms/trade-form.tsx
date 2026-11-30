@@ -119,9 +119,12 @@ type Props = {
   initialTrade?: Trade;
   /** URLs signées des images déjà enregistrées (mode édition). */
   existingImages?: Partial<Record<ImageKind, string>>;
+  /** Paires rapides de l'utilisateur (gérées dans Comptes). Vide → liste par défaut. */
+  pairesRapides?: string[];
 };
 
-export function TradeForm({ comptes, setups: initialSetups, niveaux: initialNiveaux, initialTrade, existingImages }: Props) {
+export function TradeForm({ comptes, setups: initialSetups, niveaux: initialNiveaux, initialTrade, existingImages, pairesRapides }: Props) {
+  const quickPairs = pairesRapides && pairesRapides.length ? pairesRapides : PAIRES_QUICK;
   const router = useRouter();
   const [setups, setSetups] = useState(initialSetups);
   const [niveaux, setNiveaux] = useState(initialNiveaux);
@@ -165,7 +168,7 @@ export function TradeForm({ comptes, setups: initialSetups, niveaux: initialNive
     } : {
       compte_id: defaultCompte,
       date_entree: new Date().toISOString().slice(0, 16),
-      paire: "XAUUSD",
+      paire: quickPairs[0] ?? "EURUSD",
       direction: "long",
       session: "londres",
       emotion: "calme",
@@ -408,7 +411,7 @@ export function TradeForm({ comptes, setups: initialSetups, niveaux: initialNive
               <Input {...register("paire")} className={`uppercase ${errCls("paire")}`} />
             </div>
             <div className="flex flex-wrap gap-1">
-              {PAIRES_QUICK.map((p) => (
+              {quickPairs.map((p) => (
                 <button
                   key={p}
                   type="button"

@@ -3,11 +3,13 @@ import { TradeForm } from "@/components/forms/trade-form";
 
 export default async function NewTradePage() {
   const supabase = await createClient();
-  const [{ data: comptes }, { data: setups }, { data: niveaux }] = await Promise.all([
+  const [{ data: comptes }, { data: setups }, { data: niveaux }, { data: paires }] = await Promise.all([
     supabase.from("comptes").select("*").order("created_at"),
     supabase.from("setups").select("*").order("nom"),
     supabase.from("niveaux").select("*").order("nom"),
+    supabase.from("paires").select("symbole").order("symbole"),
   ]);
+  const pairesRapides = (paires as { symbole: string }[] | null)?.map((p) => p.symbole) ?? [];
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
@@ -17,7 +19,7 @@ export default async function NewTradePage() {
           <p className="mt-1 text-sm text-muted-foreground">Contexte → Exécution → Technique &amp; visuels</p>
         </div>
       </div>
-      <TradeForm comptes={comptes ?? []} setups={setups ?? []} niveaux={niveaux ?? []} />
+      <TradeForm comptes={comptes ?? []} setups={setups ?? []} niveaux={niveaux ?? []} pairesRapides={pairesRapides} />
     </div>
   );
 }

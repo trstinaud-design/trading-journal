@@ -84,6 +84,13 @@ export type TradeImage = {
   created_at: string;
 };
 
+export type Paire = {
+  id: string;
+  user_id: string;
+  symbole: string;
+  created_at: string;
+};
+
 type CompteInsert = {
   id?: string;
   user_id: string;
@@ -141,6 +148,12 @@ type TradeImageInsert = {
   storage_path: string;
   created_at?: string;
 };
+type PaireInsert = {
+  id?: string;
+  user_id: string;
+  symbole: string;
+  created_at?: string;
+};
 
 export type Database = {
   __InternalSupabase: { PostgrestVersion: "12" };
@@ -151,6 +164,7 @@ export type Database = {
       niveaux:      { Row: Niveau;     Insert: NiveauInsert;     Update: Partial<NiveauInsert>;     Relationships: [] };
       trades:       { Row: Trade;      Insert: TradeInsert;      Update: Partial<TradeInsert>;      Relationships: [] };
       trade_images: { Row: TradeImage; Insert: TradeImageInsert; Update: Partial<TradeImageInsert>; Relationships: [] };
+      paires:       { Row: Paire;      Insert: PaireInsert;      Update: Partial<PaireInsert>;      Relationships: [] };
     };
     Views: { [k: string]: never };
     Functions: { [k: string]: never };
