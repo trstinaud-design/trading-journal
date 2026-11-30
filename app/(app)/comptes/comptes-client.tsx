@@ -20,6 +20,13 @@ const ACCOUNT_TYPES: { value: AccountType; label: string; description: string }[
   { value: "demo", label: "Démo / Backtest", description: "Argent virtuel pour tester" },
 ];
 
+// Paires courantes proposées à l'ajout en un clic
+const COMMON_PAIRS = [
+  "EURUSD", "NAS100", "GBPUSD", "XAUUSD", "USDJPY", "GBPJPY", "AUDUSD", "USDCAD",
+  "USDCHF", "NZDUSD", "EURJPY", "US30", "SPX500", "GER40", "UK100", "XAGUSD",
+  "USOIL", "BTCUSD", "ETHUSD",
+];
+
 const TYPE_COLORS: Record<AccountType, string> = {
   evaluation: "bg-amber-500/10 text-amber-400 ring-1 ring-amber-500/30",
   prop_finance: "bg-emerald-500/10 text-emerald-400 ring-1 ring-emerald-500/30",
@@ -37,16 +44,18 @@ export function ComptesClient({ comptes, paires }: { comptes: Compte[]; paires: 
   const [saving, setSaving] = useState(false);
   const [newPaire, setNewPaire] = useState("");
 
-  async function addPaire() {
-    const sym = newPaire.trim().toUpperCase();
+  async function addPaireSymbol(sym: string) {
+    sym = sym.trim().toUpperCase();
     if (!sym) return;
+    if (paires.some((p) => p.symbole === sym)) return toast("Déjà ajoutée");
     const supabase = createClient();
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return;
     const { error } = await supabase.from("paires").insert({ user_id: user.id, symbole: sym });
     if (error) return toast.error(error.code === "23505" ? "Déjà ajoutée" : error.message);
-    setNewPaire(""); router.refresh(); toast.success(`${sym} ajoutée`);
+    router.refresh(); toast.success(`${sym} ajoutée`);
   }
+  async function addPaire() { await addPaireSymbol(newPaire); setNewPaire(""); }
   async function removePaire(id: string) {
     const supabase = createClient();
     const { error } = await supabase.from("paires").delete().eq("id", id);
@@ -263,33 +272,57 @@ export function ComptesClient({ comptes, paires }: { comptes: Compte[]; paires: 
             Les paires listées ici apparaissent comme <strong>boutons rapides</strong> dans « Nouveau trade ». Tu peux toujours taper n&apos;importe quelle autre paire à la main.
           </CardDescription>
         </CardHeader>
-        <CardContent className="space-y-3">
-          <div className="flex gap-2">
+        <CardContent className="space-y-4">
+          {/* Mes paires (ce qui s'affiche dans Nouveau trade) */}
+          <div>
+            <Label className="text-xs">Mes paires (boutons dans Nouveau trade)</Label>
+            {paires.length === 0 ? (
+              <p className="mt-1 text-sm text-muted-foreground">Aucune encore — clique dans la liste ci-dessous pour en ajouter.</p>
+            ) : (
+              <div className="mt-1.5 flex flex-wrap gap-2">
+                {paires.map((p) => (
+                  <span key={p.id} className="inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/10 px-3 py-1 text-sm text-primary">
+                    <span className="text-base leading-none">{pairIcons(p.symbole)}</span>
+                    <span className="font-medium">{p.symbole}</span>
+                    <button type="button" onClick={() => removePaire(p.id)} className="ml-1 hover:text-destructive" aria-label={`Retirer ${p.symbole}`}>
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Palette : clique pour ajouter (pas besoin d'écrire) */}
+          <div>
+            <Label className="text-xs">Ajout rapide — clique une paire</Label>
+            <div className="mt-1.5 flex flex-wrap gap-2">
+              {COMMON_PAIRS.filter((s) => !paires.some((p) => p.symbole === s)).map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  onClick={() => addPaireSymbol(s)}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted/40 px-3 py-1 text-sm transition-colors hover:border-primary/50 hover:bg-primary/5"
+                >
+                  <span className="text-base leading-none">{pairIcons(s)}</span>
+                  <span>{s}</span>
+                  <Plus className="h-3 w-3 text-muted-foreground" />
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Saisie manuelle (optionnelle) pour une paire absente de la liste */}
+          <div className="flex gap-2 border-t border-border/50 pt-3">
             <Input
-              placeholder="Ex : EURUSD, NAS100…"
+              placeholder="Autre paire (ex : USTEC)…"
               value={newPaire}
               onChange={(e) => setNewPaire(e.target.value.toUpperCase())}
               onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addPaire(); } }}
               className="uppercase sm:max-w-xs"
             />
-            <Button onClick={addPaire}><Plus className="h-4 w-4" /> Ajouter</Button>
+            <Button variant="outline" onClick={addPaire}><Plus className="h-4 w-4" /> Ajouter</Button>
           </div>
-
-          {paires.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Aucune paire. Ajoute celles que tu trades (ex : EURUSD, NAS100) — ce seront tes boutons rapides.</p>
-          ) : (
-            <div className="flex flex-wrap gap-2">
-              {paires.map((p) => (
-                <span key={p.id} className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted/40 px-3 py-1 text-sm">
-                  <span className="text-base leading-none">{pairIcons(p.symbole)}</span>
-                  <span className="font-medium">{p.symbole}</span>
-                  <button type="button" onClick={() => removePaire(p.id)} className="ml-1 text-muted-foreground hover:text-destructive" aria-label={`Retirer ${p.symbole}`}>
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
-                </span>
-              ))}
-            </div>
-          )}
         </CardContent>
       </Card>
     </div>
