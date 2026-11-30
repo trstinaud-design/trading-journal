@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Plus, Trash2, Wallet, Flame, CheckCircle2, RotateCcw } from "lucide-react";
@@ -11,7 +11,16 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils/cn";
 import { pairIcons } from "@/components/ui/pair-flag";
-import type { Compte, AccountType, AccountStatus, Paire } from "@/types/database";
+import type { Compte, AccountType, AccountStatus } from "@/types/database";
+
+const DEFAULT_PAIRS = ["EURUSD", "NAS100"];
+function getCookie(name: string): string | null {
+  const m = document.cookie.match(new RegExp("(?:^|; )" + name + "=([^;]*)"));
+  return m ? decodeURIComponent(m[1]) : null;
+}
+function setCookie(name: string, value: string) {
+  document.cookie = `${name}=${encodeURIComponent(value)};path=/;max-age=31536000;samesite=lax`;
+}
 
 const ACCOUNT_TYPES: { value: AccountType; label: string; description: string }[] = [
   { value: "evaluation", label: "Évaluation Prop Firm", description: "Phase de challenge avant le compte financé" },
@@ -34,7 +43,7 @@ const TYPE_COLORS: Record<AccountType, string> = {
   demo: "bg-muted text-muted-foreground ring-1 ring-border",
 };
 
-export function ComptesClient({ comptes, paires }: { comptes: Compte[]; paires: Paire[] }) {
+export function ComptesClient({ comptes }: { comptes: Compte[] }) {
   const router = useRouter();
   const [nom, setNom] = useState("");
   const [type, setType] = useState<AccountType>("demo");
@@ -43,25 +52,26 @@ export function ComptesClient({ comptes, paires }: { comptes: Compte[]; paires: 
   const [risk, setRisk] = useState<number>(1);
   const [saving, setSaving] = useState(false);
   const [newPaire, setNewPaire] = useState("");
+  const [pairs, setPairs] = useState<string[]>([]);
 
-  async function addPaireSymbol(sym: string) {
+  // Charge les paires depuis le cookie (défaut : EURUSD + NAS100)
+  useEffect(() => {
+    const c = getCookie("pref_pairs");
+    setPairs(c !== null ? c.split(",").filter(Boolean) : DEFAULT_PAIRS);
+  }, []);
+
+  function savePairs(next: string[]) {
+    setPairs(next);
+    setCookie("pref_pairs", next.join(","));
+  }
+  function addPaireSymbol(sym: string) {
     sym = sym.trim().toUpperCase();
-    if (!sym) return;
-    if (paires.some((p) => p.symbole === sym)) return toast("Déjà ajoutée");
-    const supabase = createClient();
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return;
-    const { error } = await supabase.from("paires").insert({ user_id: user.id, symbole: sym });
-    if (error) return toast.error(error.code === "23505" ? "Déjà ajoutée" : error.message);
-    router.refresh(); toast.success(`${sym} ajoutée`);
+    if (!sym || pairs.includes(sym)) return;
+    savePairs([...pairs, sym]);
+    toast.success(`${sym} ajoutée`);
   }
-  async function addPaire() { await addPaireSymbol(newPaire); setNewPaire(""); }
-  async function removePaire(id: string) {
-    const supabase = createClient();
-    const { error } = await supabase.from("paires").delete().eq("id", id);
-    if (error) return toast.error(error.message);
-    router.refresh();
-  }
+  function addPaire() { addPaireSymbol(newPaire); setNewPaire(""); }
+  function removePaire(sym: string) { savePairs(pairs.filter((x) => x !== sym)); }
 
   async function add() {
     if (!nom.trim()) return toast.error("Nom requis");
@@ -276,15 +286,15 @@ export function ComptesClient({ comptes, paires }: { comptes: Compte[]; paires: 
           {/* Mes paires (ce qui s'affiche dans Nouveau trade) */}
           <div>
             <Label className="text-xs">Mes paires (boutons dans Nouveau trade)</Label>
-            {paires.length === 0 ? (
+            {pairs.length === 0 ? (
               <p className="mt-1 text-sm text-muted-foreground">Aucune encore — clique dans la liste ci-dessous pour en ajouter.</p>
             ) : (
               <div className="mt-1.5 flex flex-wrap gap-2">
-                {paires.map((p) => (
-                  <span key={p.id} className="inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/10 px-3 py-1 text-sm text-primary">
-                    <span className="text-base leading-none">{pairIcons(p.symbole)}</span>
-                    <span className="font-medium">{p.symbole}</span>
-                    <button type="button" onClick={() => removePaire(p.id)} className="ml-1 hover:text-destructive" aria-label={`Retirer ${p.symbole}`}>
+                {pairs.map((sym) => (
+                  <span key={sym} className="inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/10 px-3 py-1 text-sm text-primary">
+                    <span className="text-base leading-none">{pairIcons(sym)}</span>
+                    <span className="font-medium">{sym}</span>
+                    <button type="button" onClick={() => removePaire(sym)} className="ml-1 hover:text-destructive" aria-label={`Retirer ${sym}`}>
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
                   </span>
@@ -297,7 +307,7 @@ export function ComptesClient({ comptes, paires }: { comptes: Compte[]; paires: 
           <div>
             <Label className="text-xs">Ajout rapide — clique une paire</Label>
             <div className="mt-1.5 flex flex-wrap gap-2">
-              {COMMON_PAIRS.filter((s) => !paires.some((p) => p.symbole === s)).map((s) => (
+              {COMMON_PAIRS.filter((s) => !pairs.includes(s)).map((s) => (
                 <button
                   key={s}
                   type="button"

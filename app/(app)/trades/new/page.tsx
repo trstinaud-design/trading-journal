@@ -1,15 +1,16 @@
+import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 import { TradeForm } from "@/components/forms/trade-form";
 
 export default async function NewTradePage() {
   const supabase = await createClient();
-  const [{ data: comptes }, { data: setups }, { data: niveaux }, { data: paires }] = await Promise.all([
+  const [{ data: comptes }, { data: setups }, { data: niveaux }] = await Promise.all([
     supabase.from("comptes").select("*").order("created_at"),
     supabase.from("setups").select("*").order("nom"),
     supabase.from("niveaux").select("*").order("nom"),
-    supabase.from("paires").select("symbole").order("symbole"),
   ]);
-  const pairesRapides = (paires as { symbole: string }[] | null)?.map((p) => p.symbole) ?? [];
+  const cookiePairs = (await cookies()).get("pref_pairs")?.value;
+  const pairesRapides = cookiePairs !== undefined ? cookiePairs.split(",").filter(Boolean) : ["EURUSD", "NAS100"];
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
