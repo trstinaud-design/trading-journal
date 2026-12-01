@@ -1,5 +1,25 @@
 import type { Trade } from "@/types/database";
 
+/**
+ * Fuseau d'affichage = Madagascar (UTC+3, pas d'heure d'été).
+ * Les dates sont stockées en UTC ; côté serveur (Vercel = UTC) un `new Date().getHours()`
+ * renvoie l'heure UTC → décalage (ex : 10h saisi → affiché 7h). On force donc l'heure
+ * de Madagascar via Intl, identique côté client ET serveur, pour retrouver l'heure saisie.
+ */
+const DISPLAY_TZ = "Indian/Antananarivo";
+const _hourFmt = new Intl.DateTimeFormat("en-GB", { timeZone: DISPLAY_TZ, hour: "2-digit", hourCycle: "h23" });
+const _wdFmt = new Intl.DateTimeFormat("en-US", { timeZone: DISPLAY_TZ, weekday: "short" });
+const _WD: Record<string, number> = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+
+/** Heure (0-23) de l'instant, en heure de Madagascar. */
+function localHour(iso: string): number {
+  return Number(_hourFmt.format(new Date(iso)));
+}
+/** Jour de semaine (0=Dim … 6=Sam) de l'instant, en heure de Madagascar. */
+function localDay(iso: string): number {
+  return _WD[_wdFmt.format(new Date(iso))] ?? 0;
+}
+
 export type KPIs = {
   totalTrades: number;
   wins: number;
@@ -80,7 +100,7 @@ const WEEKDAYS_FR = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi"];
 export function byDayOfWeek(trades: Trade[]) {
   const buckets: Record<number, Trade[]> = { 1: [], 2: [], 3: [], 4: [], 5: [] };
   for (const t of trades) {
-    const d = new Date(t.date_entree).getDay();
+    const d = localDay(t.date_entree);
     if (d >= 1 && d <= 5) buckets[d].push(t);
   }
   return WEEKDAYS_FR.map((label, i) => {
@@ -98,7 +118,7 @@ export function byDayOfWeek(trades: Trade[]) {
 export function byHour(trades: Trade[]) {
   const buckets: Record<number, Trade[]> = {};
   for (let h = 0; h < 24; h++) buckets[h] = [];
-  for (const t of trades) buckets[new Date(t.date_entree).getHours()].push(t);
+  for (const t of trades) buckets[localHour(t.date_entree)].push(t);
   return Array.from({ length: 24 }, (_, h) => h)
     .filter((h) => buckets[h].length > 0)
     .map((h) => {
