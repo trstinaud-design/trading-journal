@@ -19,6 +19,11 @@ function localHour(iso: string): number {
 function localDay(iso: string): number {
   return _WD[_wdFmt.format(new Date(iso))] ?? 0;
 }
+const _dateFmt = new Intl.DateTimeFormat("en-CA", { timeZone: DISPLAY_TZ, year: "numeric", month: "2-digit", day: "2-digit" });
+/** Date calendaire "YYYY-MM-DD" de l'instant, en heure de Madagascar. */
+function localDateKey(iso: string): string {
+  return _dateFmt.format(new Date(iso)); // en-CA → "2026-11-21"
+}
 
 export type KPIs = {
   totalTrades: number;
@@ -136,7 +141,7 @@ export function byHour(trades: Trade[]) {
 export function byCalendarDay(trades: Trade[]) {
   const map = new Map<string, { netR: number; netUsd: number; n: number }>();
   for (const t of trades) {
-    const key = t.date_entree.slice(0, 10);
+    const key = localDateKey(t.date_entree);
     const cur = map.get(key) ?? { netR: 0, netUsd: 0, n: 0 };
     cur.netR += t.resultat_r ?? 0;
     cur.netUsd += t.resultat_usd ?? 0;
