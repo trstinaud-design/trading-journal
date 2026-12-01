@@ -36,10 +36,19 @@ export function DashboardView({ trades, comptes, setups, niveaux }: Props) {
   const [accts, setAccts] = useState<string[]>([]);
   const [year, setYear] = useState<string>("all");   // "all" | "2026"...
   const [month, setMonth] = useState<string>("all");  // "all" | "0".."11"
+  const [day, setDay] = useState<string>("all");      // "all" | "YYYY-MM-DD"
   const allAccounts = accts.length === 0;
   function toggleAcct(id: string) {
     setAccts((prev) => prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]);
+    setDay("all");
   }
+  // Changer l'année ou le mois réinitialise le jour (sinon sélection obsolète)
+  function changeYear(v: string) { setYear(v); setDay("all"); }
+  function changeMonth(v: string) { setMonth(v); setDay("all"); }
+
+  // Clé de date locale (Madagascar = fuseau du navigateur) : "YYYY-MM-DD"
+  const dateKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const fmtDay = (key: string) => new Date(key + "T12:00:00").toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" });
 
   const setupLabels = useMemo(() => Object.fromEntries(setups.map((s) => [s.id, s.nom])), [setups]);
   const niveauLabels = useMemo(() => Object.fromEntries(niveaux.map((n) => [n.id, n.nom])), [niveaux]);
@@ -50,8 +59,8 @@ export function DashboardView({ trades, comptes, setups, niveaux }: Props) {
     [trades],
   );
 
-  // Filtre par compte(s) + année + mois
-  const list = useMemo(() => trades.filter((t) => {
+  // Filtre par compte(s) + année + mois (avant le filtre jour)
+  const baseList = useMemo(() => trades.filter((t) => {
     if (accts.length > 0 && !accts.includes(t.compte_id ?? "")) return false;
     const d = new Date(t.date_entree);
     if (year !== "all" && d.getFullYear() !== Number(year)) return false;
@@ -59,9 +68,22 @@ export function DashboardView({ trades, comptes, setups, niveaux }: Props) {
     return true;
   }), [trades, accts, year, month]);
 
+  // Jours tradés disponibles (selon compte/année/mois), plus récent en premier
+  const availableDays = useMemo(
+    () => [...new Set(baseList.map((t) => dateKey(new Date(t.date_entree))))].sort((a, b) => b.localeCompare(a)),
+    [baseList],
+  );
+
+  // Filtre jour éventuel
+  const list = useMemo(
+    () => day === "all" ? baseList : baseList.filter((t) => dateKey(new Date(t.date_entree)) === day),
+    [baseList, day],
+  );
+
   const periodLabel = year === "all"
     ? (month === "all" ? "Depuis le début" : `${MONTHS_FR[Number(month)]} (toutes années)`)
     : (month === "all" ? `Année ${year}` : `${MONTHS_FR[Number(month)]} ${year}`);
+  const fullPeriodLabel = day === "all" ? periodLabel : fmtDay(day);
 
   const k = useMemo(() => computeKPIs(list), [list]);
   const equity = useMemo(() => equityCurveR(list), [list]);
@@ -98,24 +120,31 @@ export function DashboardView({ trades, comptes, setups, niveaux }: Props) {
         <div className="min-w-0">
           <h1 className="bg-gradient-to-r from-foreground to-foreground/60 bg-clip-text text-3xl font-bold">Dashboard</h1>
           <p className="mt-1 truncate text-sm text-muted-foreground">
-            {list.length} trade{list.length > 1 ? "s" : ""} · {periodLabel} · {comptesLabel}
+            {list.length} trade{list.length > 1 ? "s" : ""} · {fullPeriodLabel} · {comptesLabel}
           </p>
         </div>
 
         {/* Sélecteurs : Année · Mois */}
         <div className="flex flex-wrap items-center gap-2">
-          <Select value={year} onValueChange={setYear}>
+          <Select value={year} onValueChange={changeYear}>
             <SelectTrigger className="w-32"><SelectValue /></SelectTrigger>
             <SelectContent>
               <SelectItem value="all">📅 Toutes années</SelectItem>
               {years.map((y) => <SelectItem key={y} value={String(y)}>{y}</SelectItem>)}
             </SelectContent>
           </Select>
-          <Select value={month} onValueChange={setMonth}>
+          <Select value={month} onValueChange={changeMonth}>
             <SelectTrigger className="w-36"><SelectValue /></SelectTrigger>
             <SelectContent>
               <SelectItem value="all">Tous les mois</SelectItem>
               {MONTHS_FR.map((m, i) => <SelectItem key={i} value={String(i)}>{m}</SelectItem>)}
+            </SelectContent>
+          </Select>
+          <Select value={day} onValueChange={setDay}>
+            <SelectTrigger className="w-44"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">🗓️ Tous les jours</SelectItem>
+              {availableDays.map((d) => <SelectItem key={d} value={d}>{fmtDay(d)}</SelectItem>)}
             </SelectContent>
           </Select>
         </div>
@@ -126,7 +155,7 @@ export function DashboardView({ trades, comptes, setups, niveaux }: Props) {
         <Wallet className="h-4 w-4 text-muted-foreground" />
         <button
           type="button"
-          onClick={() => setAccts([])}
+          onClick={() => { setAccts([]); setDay("all"); }}
           className={cn(
             "rounded-full border px-3 py-1 text-xs font-medium transition-colors",
             allAccounts ? "border-primary bg-primary/15 text-primary" : "border-border text-muted-foreground hover:bg-accent",
