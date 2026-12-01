@@ -258,3 +258,39 @@ export function byPeriod(trades: Trade[], granularity: Granularity) {
       };
     });
 }
+
+/**
+ * Volatilité glissante : écart-type (en R) des résultats sur une fenêtre
+ * glissante des `window` derniers trades, calculé à chaque trade chronologique.
+ * MONTE quand tes résultats partent dans tous les sens (trading chaotique),
+ * DESCEND quand ils se régularisent (trading maîtrisé).
+ * Renvoie aussi `overall` = écart-type global (ligne de référence).
+ */
+export function rollingVolatility(trades: Trade[], window = 20, minPoints = 5) {
+  const chrono = [...trades]
+    .filter((t) => t.resultat_r !== null)
+    .sort((a, b) => a.date_entree.localeCompare(b.date_entree));
+
+  const std = (xs: number[]) => {
+    if (xs.length < 2) return 0;
+    const mean = xs.reduce((s, v) => s + v, 0) / xs.length;
+    const variance = xs.reduce((s, v) => s + (v - mean) ** 2, 0) / xs.length;
+    return Math.sqrt(variance);
+  };
+
+  const points = chrono.map((t, i) => {
+    const slice = chrono.slice(Math.max(0, i - window + 1), i + 1);
+    return { slice, t };
+  });
+
+  const data = points
+    .filter((p) => p.slice.length >= minPoints)
+    .map((p) => ({
+      label: p.t.date_entree.slice(0, 10),
+      vol: Number(std(p.slice.map((x) => x.resultat_r as number)).toFixed(3)),
+      n: p.slice.length,
+    }));
+
+  const overall = Number(std(chrono.map((t) => t.resultat_r as number)).toFixed(3));
+  return { data, overall, window };
+}

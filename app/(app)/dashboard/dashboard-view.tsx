@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import { Wallet } from "lucide-react";
 import { KPICard } from "@/components/dashboard/kpi-card";
 import { EquityCurve } from "@/components/dashboard/equity-curve";
+import { VolatilityCurve } from "@/components/dashboard/volatility-curve";
 import { DoWChart } from "@/components/dashboard/dow-chart";
 import { CalendarHeatmap } from "@/components/dashboard/calendar-heatmap";
 import { GroupedPerf } from "@/components/dashboard/grouped-perf";
@@ -13,7 +14,7 @@ import { PeriodChart } from "@/components/dashboard/period-chart";
 import { BestPairCard } from "@/components/dashboard/best-pair-card";
 import { HourChart } from "@/components/dashboard/hour-chart";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { computeKPIs, equityCurveR, byDayOfWeek, byHour, byCalendarDay, groupByKey, groupByArrayKey, computeStreaks, byPeriod } from "@/lib/analytics/metrics";
+import { computeKPIs, equityCurveR, byDayOfWeek, byHour, byCalendarDay, groupByKey, groupByArrayKey, computeStreaks, byPeriod, rollingVolatility } from "@/lib/analytics/metrics";
 import { cn } from "@/lib/utils/cn";
 import type { Trade, Setup, Niveau, Compte } from "@/types/database";
 
@@ -90,6 +91,7 @@ export function DashboardView({ trades, comptes, setups, niveaux }: Props) {
   const dow = useMemo(() => byDayOfWeek(list), [list]);
   const hours = useMemo(() => byHour(list), [list]);
   const cal = useMemo(() => byCalendarDay(list), [list]);
+  const vol = useMemo(() => rollingVolatility(list), [list]);
   const streaks = useMemo(() => computeStreaks(list), [list]);
   const periodData = useMemo(() => ({
     week: byPeriod(list, "week"),
@@ -201,6 +203,8 @@ export function DashboardView({ trades, comptes, setups, niveaux }: Props) {
         <EquityCurve data={equity} />
         <CalendarHeatmap data={cal} />
       </div>
+
+      <VolatilityCurve data={vol.data} overall={vol.overall} window={vol.window} />
 
       <div className="grid gap-4 lg:grid-cols-2">
         <PeriodChart data={periodData} />
