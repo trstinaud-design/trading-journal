@@ -1,5 +1,10 @@
 import type { Trade } from "@/types/database";
-import { computeKPIs, byDayOfWeek, type KPIs } from "./metrics";
+import { computeKPIs, byDayOfWeek, byHour, type KPIs } from "./metrics";
+
+const TF_LABEL: Record<string, string> = {
+  "1m": "1m", "3m": "3m", "5m": "5m", "15m": "15m", "30m": "30m",
+  "1h": "1H", "4h": "4H", daily: "D", weekly: "W", monthly: "M",
+};
 
 export type ComboRow = {
   key: string;         // libellé lisible (ex: "Order Block + FVG · Londres")
@@ -36,6 +41,51 @@ export function combineBy(
     });
     const key = parts.join(" · ");
     (map.get(key) ?? map.set(key, []).get(key)!).push(t);
+  }
+
+  return [...map.entries()]
+    .map(([key, ts]) => {
+      const k = computeKPIs(ts);
+      return {
+        key,
+        parts: key.split(" · "),
+        n: k.totalTrades,
+        winRate: k.winRate,
+        totalR: Number(k.totalR.toFixed(2)),
+        profitFactor: k.profitFactor === Infinity ? 999 : Number(k.profitFactor.toFixed(2)),
+        expectancyR: Number(k.expectancyR.toFixed(2)),
+      };
+    })
+    .filter((r) => r.n >= minTrades)
+    .sort((a, b) => b.totalR - a.totalR);
+}
+
+/**
+ * Performance par (setup ou niveau) × timeframe : quel TF rend un setup le plus efficace.
+ * Explose chaque trade sur ses setups/niveaux × ses timeframes enregistrés.
+ */
+export function combineWithTimeframes(
+  trades: Trade[],
+  which: "setup" | "niveau",
+  labels: Record<string, string>,
+  minTrades = 2,
+): ComboRow[] {
+  const idsCol = which === "setup" ? "setup_ids" : "niveau_ids";
+  const tfCol = which === "setup" ? "setup_timeframes" : "niveau_timeframes";
+  const singleCol = which === "setup" ? "setup_id" : "niveau_id";
+
+  const map = new Map<string, Trade[]>();
+  for (const t of trades) {
+    const arr = (t[idsCol] as unknown as string[] | null) ?? [];
+    const ids = arr.length ? arr : ((t[singleCol] as string | null) ? [t[singleCol] as string] : []);
+    const tfs = (t[tfCol] as unknown as string[] | null) ?? [];
+    if (ids.length === 0 || tfs.length === 0) continue;
+    for (const id of ids) {
+      for (const tf of tfs) {
+        const key = `${labels[id] ?? id} · ${TF_LABEL[tf] ?? tf}`;
+        (map.get(key) ?? map.set(key, []).get(key)!).push(t);
+      }
+    }
   }
 
   return [...map.entries()]
@@ -127,6 +177,27 @@ export function generateAdvice(
         tone: "warning",
         title: `${worstDay.jour} est ton pire jour`,
         text: `${worstDay.netR}R sur ${worstDay.n} trades (WR ${worstDay.winRate}%). Envisage de skip ce jour ou de réduire la taille.`,
+      });
+    }
+  }
+
+  // 2b. Meilleure / pire heure
+  const hrs = byHour(trades).filter((h) => h.n >= 3);
+  if (hrs.length > 0) {
+    const bestH = [...hrs].sort((a, b) => b.netR - a.netR)[0];
+    const worstH = [...hrs].sort((a, b) => a.netR - b.netR)[0];
+    if (bestH && bestH.netR > 0) {
+      advice.push({
+        tone: "positive",
+        title: `Favorise ${bestH.label}`,
+        text: `+${bestH.netR}R sur ${bestH.n} trades (WR ${bestH.winRate}%). C'est ton heure la plus rentable — concentre tes entrées autour de ${bestH.label}.`,
+      });
+    }
+    if (worstH && worstH.netR < -1 && worstH.label !== bestH?.label) {
+      advice.push({
+        tone: "warning",
+        title: `Évite ${worstH.label}`,
+        text: `${worstH.netR}R sur ${worstH.n} trades (WR ${worstH.winRate}%). Cette heure te coûte — évite d'entrer à ce moment.`,
       });
     }
   }

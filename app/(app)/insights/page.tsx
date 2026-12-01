@@ -1,7 +1,7 @@
 import { Lightbulb, AlertTriangle, CheckCircle2, Info, Sparkles } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { combineBy, generateAdvice, type Advice } from "@/lib/analytics/insights";
+import { combineBy, combineWithTimeframes, generateAdvice, type Advice } from "@/lib/analytics/insights";
 import { cn } from "@/lib/utils/cn";
 import type { Trade, Setup, Niveau } from "@/types/database";
 
@@ -45,6 +45,8 @@ export default async function InsightsPage() {
   const bySetupNiveauSession = combineBy(list, ["setup_id", "niveau_id", "session"], allLabels, 2);
   const byPairSession = combineBy(list, ["paire", "session"], allLabels, 3);
   const bySetupPair = combineBy(list, ["setup_id", "paire"], allLabels, 3);
+  const bySetupTf = combineWithTimeframes(list, "setup", setupLabels, 2);
+  const byNiveauTf = combineWithTimeframes(list, "niveau", niveauLabels, 2);
 
   return (
     <div className="space-y-6">
@@ -95,6 +97,18 @@ export default async function InsightsPage() {
         <ComboCard title="💱 Meilleures combinaisons Paire + Session" rows={byPairSession} />
         <ComboCard title="🧠 Meilleures combinaisons Setup + Paire" rows={bySetupPair} />
       </div>
+
+      {/* ============ TIMEFRAME LE PLUS EFFICACE ============ */}
+      <section className="space-y-3">
+        <div>
+          <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">⏱️ Quel timeframe est le plus efficace</h2>
+          <p className="text-xs text-muted-foreground">Chaque setup / niveau décliné par timeframe (ex : FVG · H1 vs FVG · 15m). Basé sur les timeframes saisis par trade.</p>
+        </div>
+        <div className="grid gap-4 lg:grid-cols-2">
+          <ComboCard title="Setup × Timeframe" rows={bySetupTf} />
+          <ComboCard title="Niveau × Timeframe" rows={byNiveauTf} />
+        </div>
+      </section>
 
       {/* ============ COMBOS À ÉVITER ============ */}
       {bySetupNiveau.some((r) => r.totalR < 0) && (
