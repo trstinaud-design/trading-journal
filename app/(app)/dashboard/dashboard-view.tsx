@@ -2,7 +2,7 @@
 import { useMemo, useState } from "react";
 import { Wallet } from "lucide-react";
 import { KPICard } from "@/components/dashboard/kpi-card";
-import { UnderwaterCurve } from "@/components/dashboard/underwater-curve";
+import { EquityCurve } from "@/components/dashboard/equity-curve";
 import { DoWChart } from "@/components/dashboard/dow-chart";
 import { CalendarHeatmap } from "@/components/dashboard/calendar-heatmap";
 import { GroupedPerf } from "@/components/dashboard/grouped-perf";
@@ -198,7 +198,7 @@ export function DashboardView({ trades, comptes, setups, niveaux }: Props) {
       <BestPairCard trades={list} />
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <UnderwaterCurve data={equity} />
+        <EquityCurve data={equity} />
         <CalendarHeatmap data={cal} />
       </div>
 

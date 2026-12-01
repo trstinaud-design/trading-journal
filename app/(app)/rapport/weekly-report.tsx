@@ -4,7 +4,7 @@ import { startOfWeek, endOfWeek, addWeeks, format } from "date-fns";
 import { fr } from "date-fns/locale";
 import { ChevronLeft, ChevronRight, Wallet, CalendarDays } from "lucide-react";
 import { KPICard } from "@/components/dashboard/kpi-card";
-import { UnderwaterCurve } from "@/components/dashboard/underwater-curve";
+import { EquityCurve } from "@/components/dashboard/equity-curve";
 import { DoWChart } from "@/components/dashboard/dow-chart";
 import { PerfTable } from "@/components/dashboard/perf-table";
 import { SessionPie } from "@/components/dashboard/session-pie";
@@ -152,7 +152,7 @@ export function WeeklyReport({ trades, comptes, setups, niveaux }: Props) {
         <>
           <BestPairCard trades={list} />
           <div className="grid gap-4 lg:grid-cols-2">
-            <UnderwaterCurve data={equity} />
+            <EquityCurve data={equity} />
             <DoWChart data={dow} />
           </div>
           <HourChart data={hours} />
