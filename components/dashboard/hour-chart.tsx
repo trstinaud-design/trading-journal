@@ -16,7 +16,7 @@ function CustomTooltip({ active, payload }: { active?: boolean; payload?: Array<
       <div className="space-y-1">
         <div className="flex items-center justify-between gap-4">
           <span className="text-muted-foreground">Net R</span>
-          <span className={cn("font-bold tabular-nums", d.netR >= 0 ? "text-emerald-400" : "text-rose-400")}>
+          <span className={cn("font-bold tabular-nums", d.netR >= 0 ? "text-amber-300" : "text-sky-300")}>
             {d.netR >= 0 ? "+" : ""}{d.netR.toFixed(2)}R
           </span>
         </div>
@@ -39,14 +39,14 @@ export function HourChart({ data }: { data: Row[] }) {
           <p className="text-sm text-muted-foreground">Pas encore de données</p>
         ) : (
           <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={data}>
-              <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-              <XAxis dataKey="label" tick={{ fontSize: 10, fill: "hsl(var(--muted-foreground))" }} interval={0} />
-              <YAxis tick={{ fontSize: 10, fill: "hsl(var(--muted-foreground))" }} />
-              <Tooltip content={<CustomTooltip />} cursor={{ fill: "hsl(var(--accent) / 0.3)" }} />
-              <Bar dataKey="netR" radius={[4, 4, 0, 0]}>
+            <BarChart data={data} barCategoryGap="35%">
+              <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
+              <XAxis dataKey="label" tick={{ fontSize: 10, fill: "hsl(var(--muted-foreground))" }} interval={0} tickLine={false} axisLine={false} />
+              <YAxis tick={{ fontSize: 10, fill: "hsl(var(--muted-foreground))" }} tickLine={false} axisLine={false} />
+              <Tooltip content={<CustomTooltip />} cursor={{ fill: "hsl(var(--accent) / 0.25)" }} />
+              <Bar dataKey="netR" radius={[6, 6, 2, 2]} maxBarSize={14}>
                 {data.map((d, i) => (
-                  <Cell key={i} fill={d.netR >= 0 ? "hsl(152, 76%, 50%)" : "hsl(350, 90%, 65%)"} />
+                  <Cell key={i} fill={d.netR >= 0 ? "hsl(42, 95%, 58%)" : "hsl(205, 70%, 62%)"} />
                 ))}
               </Bar>
             </BarChart>
