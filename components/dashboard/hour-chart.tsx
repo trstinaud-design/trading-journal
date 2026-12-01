@@ -39,7 +39,7 @@ export function HourChart({ data }: { data: Row[] }) {
           <p className="text-sm text-muted-foreground">Pas encore de données</p>
         ) : (
           <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={data} barCategoryGap="35%">
+            <BarChart data={data} barCategoryGap="18%">
               <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
               <XAxis dataKey="label" tick={{ fontSize: 10, fill: "hsl(var(--muted-foreground))" }} interval={0} tickLine={false} axisLine={false} />
               <YAxis tick={{ fontSize: 10, fill: "hsl(var(--muted-foreground))" }} tickLine={false} axisLine={false} />

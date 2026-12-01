@@ -207,11 +207,11 @@ export function DashboardView({ trades, comptes, setups, niveaux }: Props) {
       <VolatilityCurve data={vol.data} overall={vol.overall} window={vol.window} />
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <PeriodChart data={periodData} />
+        <HourChart data={hours} />
         <DoWChart data={dow} />
       </div>
 
-      <HourChart data={hours} />
+      <PeriodChart data={periodData} />
 
       <div className="grid gap-4 lg:grid-cols-2">
         <PerfTable title="Performance par Setup" rows={bySetup} labels={setupLabels} columnLabel="Setup" />
