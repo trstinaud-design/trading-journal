@@ -597,7 +597,7 @@ export function TradeForm({ comptes, setups: initialSetups, niveaux: initialNive
                 </div>
               )}
             </div>
-            <div className="flex flex-wrap items-end gap-6">
+            <div className="flex flex-wrap items-start gap-6">
               <div>
                 <Label>Respect du plan</Label>
                 <div className="flex items-center gap-2 pt-2">
