@@ -14,7 +14,8 @@ import { PeriodChart } from "@/components/dashboard/period-chart";
 import { BestPairCard } from "@/components/dashboard/best-pair-card";
 import { HourChart } from "@/components/dashboard/hour-chart";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { computeKPIs, equityCurveR, byDayOfWeek, byHour, byCalendarDay, groupByKey, groupByArrayKey, computeStreaks, byPeriod, rollingVolatility } from "@/lib/analytics/metrics";
+import { EarlyExitCard } from "@/components/dashboard/early-exit-card";
+import { computeKPIs, equityCurveR, byDayOfWeek, byHour, byCalendarDay, groupByKey, groupByArrayKey, computeStreaks, byPeriod, rollingVolatility, earlyExitStats } from "@/lib/analytics/metrics";
 import { cn } from "@/lib/utils/cn";
 import type { Trade, Setup, Niveau, Compte } from "@/types/database";
 
@@ -92,6 +93,7 @@ export function DashboardView({ trades, comptes, setups, niveaux }: Props) {
   const hours = useMemo(() => byHour(list), [list]);
   const cal = useMemo(() => byCalendarDay(list), [list]);
   const vol = useMemo(() => rollingVolatility(list), [list]);
+  const earlyExit = useMemo(() => earlyExitStats(list), [list]);
   const streaks = useMemo(() => computeStreaks(list), [list]);
   const periodData = useMemo(() => ({
     week: byPeriod(list, "week"),
@@ -222,6 +224,8 @@ export function DashboardView({ trades, comptes, setups, niveaux }: Props) {
         <SessionPie trades={list} />
         <GroupedPerf title="Émotion vs Performance" rows={byEmotion} labels={EMOTION_LABEL} />
       </div>
+
+      <EarlyExitCard rateTP={earlyExit.rateTP} eviteSL={earlyExit.eviteSL} total={earlyExit.total} />
 
       <div className="grid gap-4 md:grid-cols-2">
         <div className={cn("card-glass rounded-xl border border-emerald-500/20 p-5")}>

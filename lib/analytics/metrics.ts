@@ -294,3 +294,17 @@ export function rollingVolatility(trades: Trade[], window = 20, minPoints = 5) {
   const overall = Number(std(chrono.map((t) => t.resultat_r as number)).toFixed(3));
   return { data, overall, window };
 }
+
+/**
+ * Stats des sorties prématurées (sortie trop tôt).
+ * rateTP = fois où sortir a coûté le gain (le trade a touché le vrai TP).
+ * eviteSL = fois où sortir a sauvé d'une perte (le trade est reparti au SL).
+ */
+export function earlyExitStats(trades: Trade[]) {
+  let rateTP = 0, eviteSL = 0;
+  for (const t of trades) {
+    if (t.sortie_prematuree === "rate_tp") rateTP += 1;
+    else if (t.sortie_prematuree === "evite_sl") eviteSL += 1;
+  }
+  return { rateTP, eviteSL, total: rateTP + eviteSL };
+}

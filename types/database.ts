@@ -6,6 +6,9 @@ export type Session = "asie" | "londres" | "ny" | "chevauchement_ldn_ny" | "hors
 export type Emotion = "calme" | "confiant" | "impatient" | "fomo" | "revenge" | "stresse";
 export type TradeStatus = "tp" | "sl" | "be" | "manuel";
 export type ImageKind = "avant" | "pendant" | "apres";
+// Sortie trop tôt : rate_tp = je suis sorti et le trade a touché le vrai TP (gain raté)
+//                   evite_sl = je suis sorti et le trade est reparti sur le SL (perte évitée)
+export type SortiePrematuree = "rate_tp" | "evite_sl";
 
 export type Compte = {
   id: string;
@@ -69,6 +72,7 @@ export type Trade = {
   setup_timeframes: Timeframe[];
   niveau_timeframes: Timeframe[];
   respect_plan: boolean;
+  sortie_prematuree: SortiePrematuree | null;
   commentaire: string | null;
   partial_exits: PartialExit[];
   created_at: string;
@@ -136,6 +140,7 @@ type TradeInsert = {
   setup_timeframes?: Timeframe[];
   niveau_timeframes?: Timeframe[];
   respect_plan?: boolean;
+  sortie_prematuree?: SortiePrematuree | null;
   commentaire?: string | null;
   created_at?: string;
   updated_at?: string;

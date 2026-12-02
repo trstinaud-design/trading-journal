@@ -45,6 +45,7 @@ const schema = z.object({
   setup_timeframes: z.array(z.string()).default([]),
   niveau_timeframes: z.array(z.string()).default([]),
   respect_plan: z.boolean(),
+  sortie_prematuree: z.enum(["rate_tp", "evite_sl"]).nullable().default(null),
   commentaire: z.string().nullable(),
   partial_exits: z.array(z.object({ price: z.number(), pct: z.number(), r_partial: z.number() })).default([]),
 });
@@ -163,6 +164,7 @@ export function TradeForm({ comptes, setups: initialSetups, niveaux: initialNive
       setup_timeframes: initialTrade.setup_timeframes ?? [],
       niveau_timeframes: initialTrade.niveau_timeframes ?? [],
       respect_plan: initialTrade.respect_plan,
+      sortie_prematuree: initialTrade.sortie_prematuree ?? null,
       commentaire: initialTrade.commentaire ?? "",
       partial_exits: initialTrade.partial_exits ?? [],
     } : {
@@ -185,6 +187,7 @@ export function TradeForm({ comptes, setups: initialSetups, niveaux: initialNive
       setup_timeframes: [],
       niveau_timeframes: [],
       respect_plan: true,
+      sortie_prematuree: null,
       commentaire: "",
       partial_exits: [],
     },
@@ -594,7 +597,7 @@ export function TradeForm({ comptes, setups: initialSetups, niveaux: initialNive
                 </div>
               )}
             </div>
-            <div className="flex items-end gap-3">
+            <div className="flex flex-wrap items-end gap-6">
               <div>
                 <Label>Respect du plan</Label>
                 <div className="flex items-center gap-2 pt-2">
@@ -603,6 +606,35 @@ export function TradeForm({ comptes, setups: initialSetups, niveaux: initialNive
                   )} />
                   <span className="text-sm text-muted-foreground">{watch("respect_plan") ? "Oui" : "Non"}</span>
                 </div>
+              </div>
+              <div>
+                <Label>Sortie trop tôt ?</Label>
+                <Controller name="sortie_prematuree" control={control} render={({ field }) => {
+                  const opts: { v: "rate_tp" | "evite_sl" | null; label: string; active: string }[] = [
+                    { v: null, label: "Non", active: "border-primary bg-primary/15 text-primary" },
+                    { v: "rate_tp", label: "Oui · TP raté", active: "border-rose-500 bg-rose-500/15 text-rose-300" },
+                    { v: "evite_sl", label: "Oui · SL évité", active: "border-emerald-500 bg-emerald-500/15 text-emerald-300" },
+                  ];
+                  const cur = field.value ?? null;
+                  return (
+                    <div className="flex flex-wrap gap-1.5 pt-2">
+                      {opts.map((o) => (
+                        <button
+                          key={String(o.v)}
+                          type="button"
+                          onClick={() => field.onChange(o.v)}
+                          className={cn(
+                            "rounded-full border px-2.5 py-1 text-xs font-medium transition-colors",
+                            cur === o.v ? o.active : "border-border text-muted-foreground hover:bg-accent",
+                          )}
+                        >
+                          {o.label}
+                        </button>
+                      ))}
+                    </div>
+                  );
+                }} />
+                <p className="mt-1 text-[11px] text-muted-foreground">TP raté = tu es sorti et ça a touché le vrai TP · SL évité = tu es sorti et c'est reparti au SL</p>
               </div>
             </div>
           </div>

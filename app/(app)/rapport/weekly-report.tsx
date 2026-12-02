@@ -14,7 +14,8 @@ import { HourChart } from "@/components/dashboard/hour-chart";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { computeKPIs, equityCurveR, byDayOfWeek, byHour, groupByKey, groupByArrayKey } from "@/lib/analytics/metrics";
+import { EarlyExitCard } from "@/components/dashboard/early-exit-card";
+import { computeKPIs, equityCurveR, byDayOfWeek, byHour, groupByKey, groupByArrayKey, earlyExitStats } from "@/lib/analytics/metrics";
 import { cn } from "@/lib/utils/cn";
 import type { Trade, Setup, Niveau, Compte } from "@/types/database";
 
@@ -58,6 +59,7 @@ export function WeeklyReport({ trades, comptes, setups, niveaux }: Props) {
   const bySetup = useMemo(() => groupByArrayKey(list, "setup_ids").filter((r) => r.totalTrades > 0), [list]);
   const byNiveau = useMemo(() => groupByArrayKey(list, "niveau_ids").filter((r) => r.totalTrades > 0), [list]);
   const byEmotion = useMemo(() => groupByKey(list, "emotion").filter((r) => r.totalTrades > 0), [list]);
+  const earlyExit = useMemo(() => earlyExitStats(list), [list]);
 
   const selectedCompte = comptes.find((c) => c.id === account);
   const capital = account === "all" ? comptes.reduce((s, c) => s + c.capital_initial, 0) : selectedCompte?.capital_initial ?? 0;
@@ -164,6 +166,7 @@ export function WeeklyReport({ trades, comptes, setups, niveaux }: Props) {
             <SessionPie trades={list} />
             <GroupedPerf title="Émotion vs Performance" rows={byEmotion} labels={EMOTION_LABEL} />
           </div>
+          <EarlyExitCard rateTP={earlyExit.rateTP} eviteSL={earlyExit.eviteSL} total={earlyExit.total} />
         </>
       )}
     </div>
