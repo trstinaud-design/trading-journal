@@ -211,6 +211,16 @@ export function TradeForm({ comptes, setups: initialSetups, niveaux: initialNive
   const dateEntree = watch("date_entree");
   const setupIds = watch("setup_ids");
   const niveauIds = watch("niveau_ids");
+
+  // ── Checklist A+ (temps réel) : heure forte + en plan + niveau A+ ──
+  // Basé sur tes stats : 10h (+12h/13h/15h) + plan + niveau FVG/ASIAN/EPA/liquidité = 74% WR.
+  const aplusHour = dateEntree ? Number(dateEntree.slice(11, 13)) : null;
+  const aplusHeureOK = aplusHour !== null && [10, 12, 13, 15].includes(aplusHour);
+  const aplusHeureBad = aplusHour !== null && [9, 11].includes(aplusHour);
+  const aplusNiveauNames = (niveauIds ?? []).map((id) => niveaux.find((n) => n.id === id)?.nom ?? "").join(" ");
+  const aplusNiveauOK = /FVG|ASIAN|EPA|LIQUID/i.test(aplusNiveauNames);
+  const aplusPlanOK = watch("respect_plan") === true;
+  const isAplus = aplusHeureOK && aplusNiveauOK && aplusPlanOK;
   const firstSetupId = setupIds?.[0];
   const firstNiveauId = niveauIds?.[0];
 
@@ -637,6 +647,39 @@ export function TradeForm({ comptes, setups: initialSetups, niveaux: initialNive
                 <p className="mt-1 text-[11px] text-muted-foreground">TP raté = tu es sorti et ça a touché le vrai TP · SL évité = tu es sorti et c'est reparti au SL</p>
               </div>
             </div>
+          </div>
+
+          {/* ── Checklist A+ (temps réel) ── */}
+          <div className={cn(
+            "rounded-xl border p-4 transition-colors",
+            isAplus ? "border-emerald-500/40 bg-emerald-500/10" : "border-amber-500/40 bg-amber-500/10",
+          )}>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-sm font-semibold">
+                {isAplus ? "✅ Config A+ — 74 % de réussite historique" : "⚠️ Hors config A+"}
+              </p>
+              {!isAplus && <span className="text-[11px] text-muted-foreground">Tu peux quand même enregistrer (le journal doit tout tracer)</span>}
+            </div>
+            <ul className="mt-3 grid gap-2 sm:grid-cols-3">
+              {([
+                { ok: aplusHeureOK, bad: aplusHeureBad, label: `Heure ${aplusHour !== null ? String(aplusHour).padStart(2, "0") + "h" : "—"}`, okTxt: "créneau fort (10/12/13/15h)", badTxt: aplusHeureBad ? "09h/11h → à éviter" : "hors créneau fort" },
+                { ok: aplusPlanOK, bad: false, label: "En plan", okTxt: "conforme à ton plan", badTxt: "hors plan" },
+                { ok: aplusNiveauOK, bad: false, label: "Niveau A+", okTxt: "FVG / ASIAN / EPA / liquidité", badTxt: "niveau faible / absent" },
+              ] as const).map((c, i) => (
+                <li key={i} className={cn(
+                  "flex items-start gap-2 rounded-lg border px-2.5 py-2 text-xs",
+                  c.ok ? "border-emerald-500/30 bg-emerald-500/10" : c.bad ? "border-rose-500/40 bg-rose-500/10" : "border-border bg-muted/30",
+                )}>
+                  <span className={cn("mt-0.5 font-bold", c.ok ? "text-emerald-400" : c.bad ? "text-rose-400" : "text-amber-400")}>
+                    {c.ok ? "✓" : c.bad ? "✗" : "!"}
+                  </span>
+                  <span>
+                    <span className="font-medium">{c.label}</span>
+                    <span className="block text-[11px] text-muted-foreground">{c.ok ? c.okTxt : c.badTxt}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
           </div>
 
           <div className="grid gap-4 md:grid-cols-3">
