@@ -15,13 +15,13 @@ import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ImageDropzone } from "./image-dropzone";
 import { MultiDynamicSelect } from "./multi-dynamic-select";
+import { PerItemTimeframes } from "./per-item-timeframes";
 import { PartialExitsEditor } from "./partial-exits";
 import { autoLotSize, riskPctFromLots } from "@/lib/utils/pip-value";
 import { sessionFromHour } from "@/lib/utils/session-from-time";
 import { cn } from "@/lib/utils/cn";
 import { pairIcons } from "@/components/ui/pair-flag";
-import { TimeframePicker } from "@/components/ui/timeframe-picker";
-import type { Compte, Setup, Niveau, ImageKind, PartialExit, Trade, Timeframe } from "@/types/database";
+import type { Compte, Setup, Niveau, ImageKind, PartialExit, Trade } from "@/types/database";
 
 const schema = z.object({
   compte_id: z.string().uuid(),
@@ -211,28 +211,6 @@ export function TradeForm({ comptes, setups: initialSetups, niveaux: initialNive
   const dateEntree = watch("date_entree");
   const setupIds = watch("setup_ids");
   const niveauIds = watch("niveau_ids");
-  const firstSetupId = setupIds?.[0];
-  const firstNiveauId = niveauIds?.[0];
-
-  // 🔁 Pré-remplit les timeframes du trade avec ceux par défaut du 1er setup choisi (si vide).
-  useEffect(() => {
-    if (skipAuto.current) return;
-    if (!firstSetupId) return;
-    const s = setups.find((x) => x.id === firstSetupId);
-    if (s?.timeframes?.length && (watch("setup_timeframes") ?? []).length === 0) {
-      setValue("setup_timeframes", s.timeframes);
-    }
-  }, [firstSetupId, setups, setValue, watch]);
-
-  useEffect(() => {
-    if (skipAuto.current) return;
-    if (!firstNiveauId) return;
-    const n = niveaux.find((x) => x.id === firstNiveauId);
-    if (n?.timeframes?.length && (watch("niveau_timeframes") ?? []).length === 0) {
-      setValue("niveau_timeframes", n.timeframes);
-    }
-  }, [firstNiveauId, niveaux, setValue, watch]);
-
   const compteCourant = useMemo(() => comptes.find((c) => c.id === compteId), [comptes, compteId]);
   const capitalCompte = compteCourant?.capital_initial ?? defaultCapital;
 
@@ -568,12 +546,14 @@ export function TradeForm({ comptes, setups: initialSetups, niveaux: initialNive
                 />
               )} />
               {niveauIds?.length > 0 && (
-                <div className="pt-1">
-                  <Label className="text-[11px] text-muted-foreground">Timeframe(s) du niveau</Label>
-                  <Controller name="niveau_timeframes" control={control} render={({ field }) => (
-                    <TimeframePicker value={(field.value ?? []) as Timeframe[]} onChange={field.onChange} size="sm" />
-                  )} />
-                </div>
+                <Controller name="niveau_timeframes" control={control} render={({ field }) => (
+                  <PerItemTimeframes
+                    ids={niveauIds}
+                    labels={Object.fromEntries(niveaux.map((n) => [n.id, n.nom]))}
+                    value={(field.value as string[]) ?? []}
+                    onChange={field.onChange}
+                  />
+                )} />
               )}
             </div>
             <div className="space-y-1">
@@ -589,12 +569,14 @@ export function TradeForm({ comptes, setups: initialSetups, niveaux: initialNive
                 />
               )} />
               {setupIds?.length > 0 && (
-                <div className="pt-1">
-                  <Label className="text-[11px] text-muted-foreground">Timeframe(s) du setup</Label>
-                  <Controller name="setup_timeframes" control={control} render={({ field }) => (
-                    <TimeframePicker value={(field.value ?? []) as Timeframe[]} onChange={field.onChange} size="sm" />
-                  )} />
-                </div>
+                <Controller name="setup_timeframes" control={control} render={({ field }) => (
+                  <PerItemTimeframes
+                    ids={setupIds}
+                    labels={Object.fromEntries(setups.map((s) => [s.id, s.nom]))}
+                    value={(field.value as string[]) ?? []}
+                    onChange={field.onChange}
+                  />
+                )} />
               )}
             </div>
             <div className="flex flex-wrap items-start gap-6">

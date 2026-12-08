@@ -15,7 +15,10 @@ import { Lightbox, type LightboxImage } from "@/components/ui/lightbox";
 import { PairFlag } from "@/components/ui/pair-flag";
 import { cn } from "@/lib/utils/cn";
 import { TradesToolbar } from "./trades-toolbar";
+import { TIMEFRAMES } from "@/components/ui/timeframe-picker";
 import type { Trade, Setup, Niveau } from "@/types/database";
+
+const TF_LBL: Record<string, string> = Object.fromEntries(TIMEFRAMES.map((t) => [t.value, t.label]));
 
 const KIND_LABEL: Record<string, string> = { avant: "Avant", pendant: "Pendant", apres: "Après" };
 const KIND_ORDER: Record<string, number> = { avant: 0, pendant: 1, apres: 2 };
@@ -71,6 +74,15 @@ export function TradesView({
   const niveauMap = useMemo(() => new Map(niveaux.map((n) => [n.id, n.nom])), [niveaux]);
   const namesFrom = (ids: string[] | undefined, map: Map<string, string>, fallback?: string | null) => {
     if (ids && ids.length) return ids.map((id) => map.get(id) ?? "?").join(", ");
+    return fallback ?? "—";
+  };
+  // Nom + timeframe propre à chaque élément (ex. "FVG · H1, EPA · 15m").
+  const namesWithTf = (ids: string[] | undefined, tfs: string[] | undefined, map: Map<string, string>, fallback?: string | null) => {
+    if (ids && ids.length) return ids.map((id, i) => {
+      const nom = map.get(id) ?? "?";
+      const tf = tfs?.[i];
+      return tf ? `${nom} · ${TF_LBL[tf] ?? tf}` : nom;
+    }).join(", ");
     return fallback ?? "—";
   };
 
@@ -248,8 +260,8 @@ export function TradesView({
                   </span>
                 </td>
                 <td className="p-3 text-xs text-muted-foreground">{t.session ? sessionLabel(t.session) : "—"}</td>
-                <td className="p-3">{namesFrom(t.setup_ids, setupMap, t.setups?.nom)}</td>
-                <td className="p-3">{namesFrom(t.niveau_ids, niveauMap, t.niveaux?.nom)}</td>
+                <td className="p-3">{namesWithTf(t.setup_ids, t.setup_timeframes, setupMap, t.setups?.nom)}</td>
+                <td className="p-3">{namesWithTf(t.niveau_ids, t.niveau_timeframes, niveauMap, t.niveaux?.nom)}</td>
                 <td className="p-3">
                   {t.comptes ? (
                     <div className="leading-tight">

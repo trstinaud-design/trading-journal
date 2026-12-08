@@ -80,11 +80,12 @@ export function combineWithTimeframes(
     const ids = arr.length ? arr : ((t[singleCol] as string | null) ? [t[singleCol] as string] : []);
     const tfs = (t[tfCol] as unknown as string[] | null) ?? [];
     if (ids.length === 0 || tfs.length === 0) continue;
-    for (const id of ids) {
-      for (const tf of tfs) {
-        const key = `${labels[id] ?? id} · ${TF_LABEL[tf] ?? tf}`;
-        (map.get(key) ?? map.set(key, []).get(key)!).push(t);
-      }
+    // Aligné par index : chaque setup/niveau avec SON propre timeframe.
+    for (let i = 0; i < ids.length; i++) {
+      const tf = tfs[i];
+      if (!tf) continue;
+      const key = `${labels[ids[i]] ?? ids[i]} · ${TF_LABEL[tf] ?? tf}`;
+      (map.get(key) ?? map.set(key, []).get(key)!).push(t);
     }
   }
 
