@@ -1,7 +1,7 @@
 import { Lightbulb, AlertTriangle, CheckCircle2, Info, Sparkles } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { combineBy, combineWithTimeframes, generateAdvice, type Advice } from "@/lib/analytics/insights";
+import { combineBy, combineWithTimeframes, generateAdvice, perPairPlaybook, type Advice, type PairPlaybook } from "@/lib/analytics/insights";
 import { cn } from "@/lib/utils/cn";
 import type { Trade, Setup, Niveau } from "@/types/database";
 
@@ -40,6 +40,7 @@ export default async function InsightsPage() {
   };
 
   const advice = generateAdvice(list, { setup: setupLabels, niveau: niveauLabels });
+  const pairPlays = perPairPlaybook(list, setupLabels, niveauLabels);
 
   const bySetupNiveau = combineBy(list, ["setup_id", "niveau_id"], allLabels, 3);
   const bySetupNiveauSession = combineBy(list, ["setup_id", "niveau_id", "session"], allLabels, 2);
@@ -90,6 +91,19 @@ export default async function InsightsPage() {
         )}
       </section>
 
+      {/* ============ PLAYBOOK PAR PAIRE ============ */}
+      {pairPlays.length > 0 && (
+        <section className="space-y-3">
+          <div>
+            <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">🧭 Ton playbook par paire</h2>
+            <p className="text-xs text-muted-foreground">Pour chaque paire : les heures, setups et niveaux à favoriser (vert) et à éviter (rouge). Basé sur tout ton historique.</p>
+          </div>
+          <div className="grid gap-4 lg:grid-cols-2">
+            {pairPlays.map((p) => <PairCard key={p.pair} p={p} />)}
+          </div>
+        </section>
+      )}
+
       {/* ============ MEILLEURES COMBINAISONS ============ */}
       <div className="grid gap-4 lg:grid-cols-2">
         <ComboCard title="🏆 Meilleures combinaisons Setup + Niveau" rows={bySetupNiveau} />
@@ -132,6 +146,57 @@ export default async function InsightsPage() {
         </section>
       )}
     </div>
+  );
+}
+
+function PairLine({ rows, tone }: { rows: { label: string; n: number; winRate: number; totalR?: number; netR?: number; profitFactor?: number }[]; tone: "good" | "bad" }) {
+  if (rows.length === 0) return <p className="text-[11px] text-muted-foreground">—</p>;
+  return (
+    <ul className="space-y-0.5">
+      {rows.map((r, i) => {
+        const r_ = r.totalR ?? r.netR ?? 0;
+        return (
+          <li key={i} className="flex items-center justify-between gap-2 text-xs">
+            <span className="truncate">{r.label}</span>
+            <span className={cn("flex-shrink-0 font-mono tabular-nums", tone === "good" ? "text-emerald-400" : "text-rose-400")}>
+              {r_ >= 0 ? "+" : ""}{r_.toFixed(2)}R · {r.winRate}%{r.profitFactor !== undefined ? ` · PF ${r.profitFactor === 999 ? "∞" : r.profitFactor}` : ""} · {r.n}t
+            </span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+function PairBlock({ title, best, worst }: { title: string; best: React.ReactNode; worst: React.ReactNode }) {
+  return (
+    <div>
+      <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{title}</p>
+      <div className="space-y-1.5">
+        <div className="rounded-md border border-emerald-500/20 bg-emerald-500/5 p-2">{best}</div>
+        <div className="rounded-md border border-rose-500/20 bg-rose-500/5 p-2">{worst}</div>
+      </div>
+    </div>
+  );
+}
+
+function PairCard({ p }: { p: PairPlaybook }) {
+  return (
+    <Card className="card-glass">
+      <CardHeader className="pb-3">
+        <div className="flex items-center justify-between">
+          <CardTitle className="text-base">{p.pair}</CardTitle>
+          <span className="text-xs font-mono tabular-nums text-muted-foreground">
+            <span className={p.totalR >= 0 ? "text-emerald-400" : "text-rose-400"}>{p.totalR >= 0 ? "+" : ""}{p.totalR}R</span> · WR {p.winRate}% · PF {p.profitFactor === 999 ? "∞" : p.profitFactor} · {p.n}t
+          </span>
+        </div>
+      </CardHeader>
+      <CardContent className="grid gap-3 sm:grid-cols-3">
+        <PairBlock title="Heures" best={<PairLine rows={p.bestHours} tone="good" />} worst={<PairLine rows={p.worstHours} tone="bad" />} />
+        <PairBlock title="Setups" best={<PairLine rows={p.bestSetups} tone="good" />} worst={<PairLine rows={p.worstSetups} tone="bad" />} />
+        <PairBlock title="Niveaux" best={<PairLine rows={p.bestNiveaux} tone="good" />} worst={<PairLine rows={p.worstNiveaux} tone="bad" />} />
+      </CardContent>
+    </Card>
   );
 }
 

@@ -1,5 +1,5 @@
 import type { Trade } from "@/types/database";
-import { computeKPIs, byDayOfWeek, byHour, type KPIs } from "./metrics";
+import { computeKPIs, byDayOfWeek, byHour, groupByArrayKey, type KPIs } from "./metrics";
 
 const TF_LABEL: Record<string, string> = {
   "1m": "1m", "3m": "3m", "5m": "5m", "15m": "15m", "30m": "30m",
@@ -104,6 +104,65 @@ export function combineWithTimeframes(
     })
     .filter((r) => r.n >= minTrades)
     .sort((a, b) => b.totalR - a.totalR);
+}
+
+// ============================================================================
+// PLAYBOOK PAR PAIRE
+// ============================================================================
+
+export type PairRow = { label: string; n: number; winRate: number; totalR: number; profitFactor: number };
+export type PairPlaybook = {
+  pair: string; n: number; winRate: number; totalR: number; profitFactor: number;
+  bestHours: { label: string; netR: number; winRate: number; n: number }[];
+  worstHours: { label: string; netR: number; winRate: number; n: number }[];
+  bestSetups: PairRow[]; worstSetups: PairRow[];
+  bestNiveaux: PairRow[]; worstNiveaux: PairRow[];
+};
+
+/** Analyse par paire : meilleures/pires heures, setups et niveaux pour chaque paire tradée. */
+export function perPairPlaybook(
+  trades: Trade[],
+  setupLabels: Record<string, string>,
+  niveauLabels: Record<string, string>,
+  minPairTrades = 8,
+): PairPlaybook[] {
+  const byPair = new Map<string, Trade[]>();
+  for (const t of trades) (byPair.get(t.paire) ?? byPair.set(t.paire, []).get(t.paire)!).push(t);
+
+  const mapRows = (rows: ReturnType<typeof groupByArrayKey>, labels: Record<string, string>): PairRow[] =>
+    rows
+      .filter((r) => r.totalTrades >= 2)
+      .map((r) => ({
+        label: labels[r.key] ?? r.key,
+        n: r.totalTrades,
+        winRate: Math.round(r.winRate * 100),
+        totalR: Number(r.totalR.toFixed(2)),
+        profitFactor: r.profitFactor === Infinity ? 999 : Number(r.profitFactor.toFixed(2)),
+      }))
+      .sort((a, b) => b.totalR - a.totalR);
+
+  return [...byPair.entries()]
+    .filter(([, ts]) => ts.length >= minPairTrades)
+    .sort((a, b) => b[1].length - a[1].length)
+    .map(([pair, list]) => {
+      const k = computeKPIs(list);
+      const hours = byHour(list).filter((h) => h.n >= 2).sort((a, b) => b.netR - a.netR);
+      const setups = mapRows(groupByArrayKey(list, "setup_ids"), setupLabels);
+      const niveaux = mapRows(groupByArrayKey(list, "niveau_ids"), niveauLabels);
+      return {
+        pair,
+        n: list.length,
+        winRate: Math.round(k.winRate * 100),
+        totalR: Number(k.totalR.toFixed(2)),
+        profitFactor: k.profitFactor === Infinity ? 999 : Number(k.profitFactor.toFixed(2)),
+        bestHours: hours.filter((h) => h.netR > 0).slice(0, 4),
+        worstHours: hours.filter((h) => h.netR < 0).slice(-3).reverse(),
+        bestSetups: setups.filter((r) => r.totalR > 0).slice(0, 4),
+        worstSetups: setups.filter((r) => r.totalR < 0).slice(0, 3),
+        bestNiveaux: niveaux.filter((r) => r.totalR > 0).slice(0, 4),
+        worstNiveaux: niveaux.filter((r) => r.totalR < 0).slice(0, 3),
+      };
+    });
 }
 
 // ============================================================================
