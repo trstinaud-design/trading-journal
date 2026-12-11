@@ -165,6 +165,34 @@ export function perPairPlaybook(
     });
 }
 
+function joinFr(arr: string[]): string {
+  if (arr.length === 0) return "";
+  if (arr.length === 1) return arr[0];
+  return arr.slice(0, -1).join(", ") + " et " + arr[arr.length - 1];
+}
+
+/** Transforme les stats d'une paire en phrases claires « à favoriser / à éviter ». */
+export function pairNarrative(p: PairPlaybook): { favorise: string; eviter: string } {
+  const favH = p.bestHours.slice(0, 3).map((h) => h.label);
+  const favS = p.bestSetups.slice(0, 2).map((r) => r.label);
+  const favN = p.bestNiveaux.slice(0, 3).map((r) => r.label);
+  const fp: string[] = [];
+  if (favH.length) fp.push(`aux heures ${favH.join(" / ")}`);
+  if (favS.length) fp.push(`avec le setup ${joinFr(favS)}`);
+  if (favN.length) fp.push(`sur un niveau ${joinFr(favN)}`);
+  const favorise = fp.length ? `Trade ${fp.join(", ")}.` : "Pas encore assez de données.";
+
+  const avH = p.worstHours.map((h) => h.label);
+  const avS = p.worstSetups.map((r) => r.label);
+  const avN = p.worstNiveaux.map((r) => r.label);
+  const ap: string[] = [];
+  if (avH.length) ap.push(`les heures ${avH.join(" / ")}`);
+  if (avS.length) ap.push(`le setup ${joinFr(avS)}`);
+  if (avN.length) ap.push(`le niveau ${joinFr(avN)}`);
+  const eviter = ap.length ? `Évite ${joinFr(ap)}.` : "Rien de nettement perdant ici.";
+  return { favorise, eviter };
+}
+
 // ============================================================================
 // GÉNÉRATION DE CONSEILS
 // ============================================================================
