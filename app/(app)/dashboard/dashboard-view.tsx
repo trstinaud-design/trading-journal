@@ -1,6 +1,6 @@
 "use client";
 import { useMemo, useState } from "react";
-import { Wallet, CalendarRange } from "lucide-react";
+import { Wallet } from "lucide-react";
 import { KPICard } from "@/components/dashboard/kpi-card";
 import { EquityCurve } from "@/components/dashboard/equity-curve";
 import { VolatilityCurve } from "@/components/dashboard/volatility-curve";
@@ -14,6 +14,7 @@ import { PeriodChart } from "@/components/dashboard/period-chart";
 import { BestPairCard } from "@/components/dashboard/best-pair-card";
 import { HourChart } from "@/components/dashboard/hour-chart";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { MonthMultiSelect } from "@/components/ui/month-multiselect";
 import { EarlyExitCard } from "@/components/dashboard/early-exit-card";
 import { computeKPIs, equityCurveR, byDayOfWeek, byHour, byCalendarDay, groupByKey, groupByArrayKey, computeStreaks, byPeriod, rollingVolatility, earlyExitStats } from "@/lib/analytics/metrics";
 import { cn } from "@/lib/utils/cn";
@@ -32,7 +33,6 @@ type Props = {
 };
 
 const MONTHS_FR = ["Janvier", "Février", "Mars", "Avril", "Mai", "Juin", "Juillet", "Août", "Septembre", "Octobre", "Novembre", "Décembre"];
-const MONTHS_SHORT = ["Jan", "Fév", "Mar", "Avr", "Mai", "Juin", "Juil", "Août", "Sep", "Oct", "Nov", "Déc"];
 
 export function DashboardView({ trades, comptes, setups, niveaux }: Props) {
   // Multi-sélection de comptes : tableau vide = tous les comptes
@@ -44,10 +44,6 @@ export function DashboardView({ trades, comptes, setups, niveaux }: Props) {
   const allMonths = months.length === 0;
   function toggleAcct(id: string) {
     setAccts((prev) => prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]);
-    setDay("all");
-  }
-  function toggleMonth(m: string) {
-    setMonths((prev) => prev.includes(m) ? prev.filter((x) => x !== m) : [...prev, m]);
     setDay("all");
   }
   // Changer l'année réinitialise le jour (sinon sélection obsolète)
@@ -143,6 +139,7 @@ export function DashboardView({ trades, comptes, setups, niveaux }: Props) {
               {years.map((y) => <SelectItem key={y} value={String(y)}>{y}</SelectItem>)}
             </SelectContent>
           </Select>
+          <MonthMultiSelect value={months} onChange={(v) => { setMonths(v); setDay("all"); }} />
           <Select value={day} onValueChange={setDay}>
             <SelectTrigger className="w-44"><SelectValue /></SelectTrigger>
             <SelectContent>
@@ -151,33 +148,6 @@ export function DashboardView({ trades, comptes, setups, niveaux }: Props) {
             </SelectContent>
           </Select>
         </div>
-      </div>
-
-      {/* Multi-sélection de mois (cumulables) */}
-      <div className="flex flex-wrap items-center gap-1.5">
-        <CalendarRange className="h-4 w-4 text-muted-foreground" />
-        <button
-          type="button"
-          onClick={() => { setMonths([]); setDay("all"); }}
-          className={cn(
-            "rounded-full border px-3 py-1 text-xs font-medium transition-colors",
-            allMonths ? "border-primary bg-primary/15 text-primary" : "border-border text-muted-foreground hover:bg-accent",
-          )}
-        >Tous les mois</button>
-        {MONTHS_SHORT.map((m, i) => {
-          const on = months.includes(String(i));
-          return (
-            <button
-              key={i}
-              type="button"
-              onClick={() => toggleMonth(String(i))}
-              className={cn(
-                "rounded-full border px-2.5 py-1 text-xs font-medium transition-colors",
-                on ? "border-primary bg-primary/15 text-primary" : "border-border text-muted-foreground hover:bg-accent",
-              )}
-            >{m}</button>
-          );
-        })}
       </div>
 
       {/* Multi-sélection de comptes (cumulables) */}
