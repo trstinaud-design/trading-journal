@@ -1,6 +1,6 @@
 "use client";
 import { useMemo, useState } from "react";
-import { Wallet } from "lucide-react";
+import { Wallet, CalendarRange } from "lucide-react";
 import { KPICard } from "@/components/dashboard/kpi-card";
 import { EquityCurve } from "@/components/dashboard/equity-curve";
 import { VolatilityCurve } from "@/components/dashboard/volatility-curve";
@@ -32,21 +32,26 @@ type Props = {
 };
 
 const MONTHS_FR = ["Janvier", "Février", "Mars", "Avril", "Mai", "Juin", "Juillet", "Août", "Septembre", "Octobre", "Novembre", "Décembre"];
+const MONTHS_SHORT = ["Jan", "Fév", "Mar", "Avr", "Mai", "Juin", "Juil", "Août", "Sep", "Oct", "Nov", "Déc"];
 
 export function DashboardView({ trades, comptes, setups, niveaux }: Props) {
   // Multi-sélection de comptes : tableau vide = tous les comptes
   const [accts, setAccts] = useState<string[]>([]);
   const [year, setYear] = useState<string>("all");   // "all" | "2026"...
-  const [month, setMonth] = useState<string>("all");  // "all" | "0".."11"
+  const [months, setMonths] = useState<string[]>([]); // [] = tous les mois, sinon "0".."11"
   const [day, setDay] = useState<string>("all");      // "all" | "YYYY-MM-DD"
   const allAccounts = accts.length === 0;
+  const allMonths = months.length === 0;
   function toggleAcct(id: string) {
     setAccts((prev) => prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]);
     setDay("all");
   }
-  // Changer l'année ou le mois réinitialise le jour (sinon sélection obsolète)
+  function toggleMonth(m: string) {
+    setMonths((prev) => prev.includes(m) ? prev.filter((x) => x !== m) : [...prev, m]);
+    setDay("all");
+  }
+  // Changer l'année réinitialise le jour (sinon sélection obsolète)
   function changeYear(v: string) { setYear(v); setDay("all"); }
-  function changeMonth(v: string) { setMonth(v); setDay("all"); }
 
   // Clé de date locale (Madagascar = fuseau du navigateur) : "YYYY-MM-DD"
   const dateKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -66,9 +71,9 @@ export function DashboardView({ trades, comptes, setups, niveaux }: Props) {
     if (accts.length > 0 && !accts.includes(t.compte_id ?? "")) return false;
     const d = new Date(t.date_entree);
     if (year !== "all" && d.getFullYear() !== Number(year)) return false;
-    if (month !== "all" && d.getMonth() !== Number(month)) return false;
+    if (months.length > 0 && !months.includes(String(d.getMonth()))) return false;
     return true;
-  }), [trades, accts, year, month]);
+  }), [trades, accts, year, months]);
 
   // Jours tradés disponibles (selon compte/année/mois), plus récent en premier
   const availableDays = useMemo(
@@ -82,9 +87,10 @@ export function DashboardView({ trades, comptes, setups, niveaux }: Props) {
     [baseList, day],
   );
 
-  const periodLabel = year === "all"
-    ? (month === "all" ? "Depuis le début" : `${MONTHS_FR[Number(month)]} (toutes années)`)
-    : (month === "all" ? `Année ${year}` : `${MONTHS_FR[Number(month)]} ${year}`);
+  const monthsText = [...months].map(Number).sort((a, b) => a - b).map((m) => MONTHS_FR[m]).join(", ");
+  const periodLabel = allMonths
+    ? (year === "all" ? "Depuis le début" : `Année ${year}`)
+    : `${monthsText}${year !== "all" ? " " + year : " (toutes années)"}`;
   const fullPeriodLabel = day === "all" ? periodLabel : fmtDay(day);
 
   const k = useMemo(() => computeKPIs(list), [list]);
@@ -128,20 +134,13 @@ export function DashboardView({ trades, comptes, setups, niveaux }: Props) {
           </p>
         </div>
 
-        {/* Sélecteurs : Année · Mois */}
+        {/* Sélecteurs : Année · Jour */}
         <div className="flex flex-wrap items-center gap-2">
           <Select value={year} onValueChange={changeYear}>
             <SelectTrigger className="w-32"><SelectValue /></SelectTrigger>
             <SelectContent>
               <SelectItem value="all">📅 Toutes années</SelectItem>
               {years.map((y) => <SelectItem key={y} value={String(y)}>{y}</SelectItem>)}
-            </SelectContent>
-          </Select>
-          <Select value={month} onValueChange={changeMonth}>
-            <SelectTrigger className="w-36"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">Tous les mois</SelectItem>
-              {MONTHS_FR.map((m, i) => <SelectItem key={i} value={String(i)}>{m}</SelectItem>)}
             </SelectContent>
           </Select>
           <Select value={day} onValueChange={setDay}>
@@ -152,6 +151,33 @@ export function DashboardView({ trades, comptes, setups, niveaux }: Props) {
             </SelectContent>
           </Select>
         </div>
+      </div>
+
+      {/* Multi-sélection de mois (cumulables) */}
+      <div className="flex flex-wrap items-center gap-1.5">
+        <CalendarRange className="h-4 w-4 text-muted-foreground" />
+        <button
+          type="button"
+          onClick={() => { setMonths([]); setDay("all"); }}
+          className={cn(
+            "rounded-full border px-3 py-1 text-xs font-medium transition-colors",
+            allMonths ? "border-primary bg-primary/15 text-primary" : "border-border text-muted-foreground hover:bg-accent",
+          )}
+        >Tous les mois</button>
+        {MONTHS_SHORT.map((m, i) => {
+          const on = months.includes(String(i));
+          return (
+            <button
+              key={i}
+              type="button"
+              onClick={() => toggleMonth(String(i))}
+              className={cn(
+                "rounded-full border px-2.5 py-1 text-xs font-medium transition-colors",
+                on ? "border-primary bg-primary/15 text-primary" : "border-border text-muted-foreground hover:bg-accent",
+              )}
+            >{m}</button>
+          );
+        })}
       </div>
 
       {/* Multi-sélection de comptes (cumulables) */}
