@@ -175,7 +175,7 @@ function GourmandCard({ g }: { g: GourmandStats }) {
           </div>
           <div className="rounded-lg border border-rose-500/20 bg-rose-500/5 p-3">
             <p className="text-2xl font-bold tabular-nums text-rose-400">{g.retourSl}</p>
-            <p className="mt-0.5 text-xs text-muted-foreground">Retour au SL après 1,5R</p>
+            <p className="mt-0.5 text-xs text-muted-foreground">Retour SL/BE après 1,5R</p>
           </div>
         </div>
         <p className={cn("text-sm", paye ? "text-emerald-300" : "text-rose-300")}>

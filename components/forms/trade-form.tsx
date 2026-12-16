@@ -673,7 +673,7 @@ export function TradeForm({ comptes, setups: initialSetups, niveaux: initialNive
                   <Controller name="gourmand_resultat" control={control} render={({ field }) => {
                     const opts: { v: "tp" | "retour_sl"; label: string; active: string }[] = [
                       { v: "tp", label: "TP atteint", active: "border-emerald-500 bg-emerald-500/15 text-emerald-300" },
-                      { v: "retour_sl", label: "1,5R puis retour SL", active: "border-rose-500 bg-rose-500/15 text-rose-300" },
+                      { v: "retour_sl", label: "1,5R puis retour SL ou BE", active: "border-rose-500 bg-rose-500/15 text-rose-300" },
                     ];
                     const cur = field.value ?? null;
                     return (
@@ -713,7 +713,7 @@ export function TradeForm({ comptes, setups: initialSetups, niveaux: initialNive
                 </div>
               </div>
             )}
-            <p className="mt-2 text-[11px] text-muted-foreground">TP atteint = la gourmandise a payé · 1,5R puis retour SL = tu aurais dû prendre tes 1,5R.</p>
+            <p className="mt-2 text-[11px] text-muted-foreground">TP atteint = la gourmandise a payé · 1,5R puis retour SL ou BE = tu aurais dû prendre tes 1,5R.</p>
           </div>
 
           <div className="grid gap-4 md:grid-cols-3">
