@@ -21,6 +21,7 @@ import { autoLotSize, riskPctFromLots } from "@/lib/utils/pip-value";
 import { sessionFromHour } from "@/lib/utils/session-from-time";
 import { cn } from "@/lib/utils/cn";
 import { pairIcons } from "@/components/ui/pair-flag";
+import { GOURMAND_REASONS } from "@/types/database";
 import type { Compte, Setup, Niveau, ImageKind, PartialExit, Trade } from "@/types/database";
 
 const schema = z.object({
@@ -46,6 +47,9 @@ const schema = z.object({
   niveau_timeframes: z.array(z.string()).default([]),
   respect_plan: z.boolean(),
   sortie_prematuree: z.enum(["rate_tp", "evite_sl"]).nullable().default(null),
+  gourmand: z.boolean().default(false),
+  gourmand_resultat: z.enum(["tp", "retour_sl"]).nullable().default(null),
+  gourmand_raison: z.string().nullable().default(null),
   commentaire: z.string().nullable(),
   partial_exits: z.array(z.object({ price: z.number(), pct: z.number(), r_partial: z.number() })).default([]),
 });
@@ -165,6 +169,9 @@ export function TradeForm({ comptes, setups: initialSetups, niveaux: initialNive
       niveau_timeframes: initialTrade.niveau_timeframes ?? [],
       respect_plan: initialTrade.respect_plan,
       sortie_prematuree: initialTrade.sortie_prematuree ?? null,
+      gourmand: initialTrade.gourmand ?? false,
+      gourmand_resultat: initialTrade.gourmand_resultat ?? null,
+      gourmand_raison: initialTrade.gourmand_raison ?? null,
       commentaire: initialTrade.commentaire ?? "",
       partial_exits: initialTrade.partial_exits ?? [],
     } : {
@@ -188,6 +195,9 @@ export function TradeForm({ comptes, setups: initialSetups, niveaux: initialNive
       niveau_timeframes: [],
       respect_plan: true,
       sortie_prematuree: null,
+      gourmand: false,
+      gourmand_resultat: null,
+      gourmand_raison: null,
       commentaire: "",
       partial_exits: [],
     },
@@ -283,6 +293,19 @@ export function TradeForm({ comptes, setups: initialSetups, niveaux: initialNive
       setValue("resultat_usd", Number((resultatR * risqueUsd).toFixed(2)));
     }
   }, [resultatR, risquePct, capitalCompte, setValue]);
+
+  // RR visé = distance TP / distance SL. Active "Gourmand" auto si > 1,55.
+  const rr = useMemo(() => {
+    if (prixEntree == null || stopLoss == null || takeProfit == null) return null;
+    const risk = Math.abs(prixEntree - stopLoss);
+    const reward = Math.abs(takeProfit - prixEntree);
+    return risk > 0 ? reward / risk : null;
+  }, [prixEntree, stopLoss, takeProfit]);
+  const gourmand = watch("gourmand");
+  useEffect(() => {
+    if (skipAuto.current) return;
+    if (rr !== null && rr > 1.55 && !watch("gourmand")) setValue("gourmand", true);
+  }, [rr, setValue, watch]);
 
   // Réactive les auto-calculs APRÈS le premier rendu (déclaré en dernier pour
   // que tous les effets auto ci-dessus aient déjà été ignorés au chargement).
@@ -619,6 +642,71 @@ export function TradeForm({ comptes, setups: initialSetups, niveaux: initialNive
                 <p className="mt-1 text-[11px] text-muted-foreground">TP raté = tu es sorti et ça a touché le vrai TP · SL évité = tu es sorti et c'est reparti au SL</p>
               </div>
             </div>
+          </div>
+
+          {/* ── Gourmand (vise > 1,5R) ── */}
+          <div className={cn("rounded-xl border p-4 transition-colors", gourmand ? "border-amber-500/40 bg-amber-500/10" : "border-border")}>
+            <div className="flex flex-wrap items-center gap-3">
+              <Controller name="gourmand" control={control} render={({ field }) => (
+                <button
+                  type="button"
+                  onClick={() => field.onChange(!field.value)}
+                  className={cn(
+                    "rounded-full border px-3.5 py-1.5 text-sm font-semibold transition-colors",
+                    field.value ? "border-amber-500 bg-amber-500/20 text-amber-300" : "border-border text-muted-foreground hover:bg-accent",
+                  )}
+                >
+                  Gourmand{field.value ? " · activé" : ""}
+                </button>
+              )} />
+              <span className="text-xs text-muted-foreground">
+                Pour quand tu vises plus de 1,5R.{rr !== null ? ` RR visé : ${rr.toFixed(2)}${rr > 1.55 ? " (activé auto)" : ""}` : ""}
+              </span>
+            </div>
+
+            {gourmand && (
+              <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                <div>
+                  <Label className="text-[11px] text-muted-foreground">Résultat</Label>
+                  <Controller name="gourmand_resultat" control={control} render={({ field }) => {
+                    const opts: { v: "tp" | "retour_sl"; label: string; active: string }[] = [
+                      { v: "tp", label: "TP atteint", active: "border-emerald-500 bg-emerald-500/15 text-emerald-300" },
+                      { v: "retour_sl", label: "1,5R puis retour SL", active: "border-rose-500 bg-rose-500/15 text-rose-300" },
+                    ];
+                    const cur = field.value ?? null;
+                    return (
+                      <div className="flex flex-wrap gap-1.5 pt-1.5">
+                        {opts.map((o) => (
+                          <button
+                            key={o.v}
+                            type="button"
+                            onClick={() => field.onChange(cur === o.v ? null : o.v)}
+                            className={cn(
+                              "rounded-full border px-2.5 py-1 text-xs font-medium transition-colors",
+                              cur === o.v ? o.active : "border-border text-muted-foreground hover:bg-accent",
+                            )}
+                          >
+                            {o.label}
+                          </button>
+                        ))}
+                      </div>
+                    );
+                  }} />
+                </div>
+                <div>
+                  <Label className="text-[11px] text-muted-foreground">Pourquoi avoir visé plus ?</Label>
+                  <Controller name="gourmand_raison" control={control} render={({ field }) => (
+                    <Select value={field.value ?? ""} onValueChange={(v) => field.onChange(v || null)}>
+                      <SelectTrigger className="mt-1.5 h-9"><SelectValue placeholder="Choisir une raison…" /></SelectTrigger>
+                      <SelectContent>
+                        {GOURMAND_REASONS.map((r) => <SelectItem key={r.value} value={r.value}>{r.label}</SelectItem>)}
+                      </SelectContent>
+                    </Select>
+                  )} />
+                </div>
+              </div>
+            )}
+            <p className="mt-2 text-[11px] text-muted-foreground">TP atteint = la gourmandise a payé · 1,5R puis retour SL = tu aurais dû prendre tes 1,5R.</p>
           </div>
 
           <div className="grid gap-4 md:grid-cols-3">

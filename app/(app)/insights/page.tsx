@@ -1,7 +1,8 @@
 import { Lightbulb, AlertTriangle, CheckCircle2, Info, Sparkles } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { combineBy, combineWithTimeframes, generateAdvice, perPairPlaybook, pairNarrative, type Advice, type PairPlaybook } from "@/lib/analytics/insights";
+import { combineBy, combineWithTimeframes, generateAdvice, perPairPlaybook, pairNarrative, gourmandStats, type Advice, type PairPlaybook, type GourmandStats } from "@/lib/analytics/insights";
+import { GOURMAND_REASONS } from "@/types/database";
 import { cn } from "@/lib/utils/cn";
 import type { Trade, Setup, Niveau } from "@/types/database";
 
@@ -41,6 +42,7 @@ export default async function InsightsPage() {
 
   const advice = generateAdvice(list, { setup: setupLabels, niveau: niveauLabels });
   const pairPlays = perPairPlaybook(list, setupLabels, niveauLabels);
+  const gourmand = gourmandStats(list, Object.fromEntries(GOURMAND_REASONS.map((r) => [r.value, r.label])));
 
   const bySetupNiveau = combineBy(list, ["setup_id", "niveau_id"], allLabels, 3);
   const bySetupNiveauSession = combineBy(list, ["setup_id", "niveau_id", "session"], allLabels, 2);
@@ -104,6 +106,17 @@ export default async function InsightsPage() {
         </section>
       )}
 
+      {/* ============ GOURMANDISE ============ */}
+      {gourmand.total >= 2 && (
+        <section className="space-y-3">
+          <div>
+            <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">🍯 Gourmandise — viser plus de 1,5R</h2>
+            <p className="text-xs text-muted-foreground">Quand tu vises plus de 1,5R : est-ce que ça paie (TP atteint) ou est-ce que ça te coûte (retour au SL après 1,5R) ? Et dans quel contexte viser plus en vaut la peine.</p>
+          </div>
+          <GourmandCard g={gourmand} />
+        </section>
+      )}
+
       {/* ============ MEILLEURES COMBINAISONS ============ */}
       <div className="grid gap-4 lg:grid-cols-2">
         <ComboCard title="🏆 Meilleures combinaisons Setup + Niveau" rows={bySetupNiveau} />
@@ -146,6 +159,48 @@ export default async function InsightsPage() {
         </section>
       )}
     </div>
+  );
+}
+
+function GourmandCard({ g }: { g: GourmandStats }) {
+  const paye = g.tpRate >= 50;
+  return (
+    <Card className="card-glass">
+      <CardContent className="space-y-3 p-5">
+        <div className="grid grid-cols-2 gap-3">
+          <div className="rounded-lg border border-emerald-500/20 bg-emerald-500/5 p-3">
+            <p className="text-2xl font-bold tabular-nums text-emerald-400">{g.tp}</p>
+            <p className="mt-0.5 text-xs text-muted-foreground">TP atteint <span className="text-emerald-400/80">({g.tpRate}%)</span></p>
+          </div>
+          <div className="rounded-lg border border-rose-500/20 bg-rose-500/5 p-3">
+            <p className="text-2xl font-bold tabular-nums text-rose-400">{g.retourSl}</p>
+            <p className="mt-0.5 text-xs text-muted-foreground">Retour au SL après 1,5R</p>
+          </div>
+        </div>
+        <p className={cn("text-sm", paye ? "text-emerald-300" : "text-rose-300")}>
+          {g.total < 5
+            ? `Sur ${g.total} trade${g.total > 1 ? "s" : ""} gourmand${g.total > 1 ? "s" : ""} : ${g.tp} payant${g.tp > 1 ? "s" : ""} / ${g.retourSl} perdu${g.retourSl > 1 ? "s" : ""}. Continue à logger pour un verdict fiable.`
+            : paye
+              ? `Ta gourmandise paie (${g.tpRate}% de TP atteints). Viser plus de 1,5R est globalement justifié chez toi.`
+              : `Ta gourmandise te coûte : seulement ${g.tpRate}% de TP atteints. Dans le doute, prends tes 1,5R.`}
+        </p>
+        {g.byReason.length > 0 && (
+          <div>
+            <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Par contexte — où viser plus paie le mieux</p>
+            <ul className="space-y-1">
+              {g.byReason.map((r) => (
+                <li key={r.reason} className="flex items-center justify-between gap-2 text-xs">
+                  <span className="truncate">{r.reason}</span>
+                  <span className={cn("flex-shrink-0 font-mono tabular-nums", r.tpRate >= 50 ? "text-emerald-400" : "text-rose-400")}>
+                    {r.tpRate}% TP · {r.tp}/{r.n}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </CardContent>
+    </Card>
   );
 }
 

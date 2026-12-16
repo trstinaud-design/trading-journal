@@ -165,6 +165,24 @@ export function perPairPlaybook(
     });
 }
 
+export type GourmandReasonStat = { reason: string; n: number; tp: number; tpRate: number };
+export type GourmandStats = { total: number; tp: number; retourSl: number; tpRate: number; byReason: GourmandReasonStat[] };
+
+/** Analyse de la gourmandise : quand viser plus de 1,5R paie (TP) ou coûte (retour SL), par contexte. */
+export function gourmandStats(trades: Trade[], reasonLabels: Record<string, string>): GourmandStats {
+  const g = trades.filter((t) => t.gourmand && (t.gourmand_resultat === "tp" || t.gourmand_resultat === "retour_sl"));
+  const tp = g.filter((t) => t.gourmand_resultat === "tp").length;
+  const retourSl = g.filter((t) => t.gourmand_resultat === "retour_sl").length;
+  const total = g.length;
+  const map = new Map<string, Trade[]>();
+  for (const t of g) { const k = t.gourmand_raison ?? "—"; (map.get(k) ?? map.set(k, []).get(k)!).push(t); }
+  const byReason = [...map.entries()].map(([reason, ts]) => {
+    const tpN = ts.filter((t) => t.gourmand_resultat === "tp").length;
+    return { reason: reasonLabels[reason] ?? reason, n: ts.length, tp: tpN, tpRate: Math.round((ts.length ? tpN / ts.length : 0) * 100) };
+  }).sort((a, b) => b.tpRate - a.tpRate || b.n - a.n);
+  return { total, tp, retourSl, tpRate: total ? Math.round((tp / total) * 100) : 0, byReason };
+}
+
 function joinFr(arr: string[]): string {
   if (arr.length === 0) return "";
   if (arr.length === 1) return arr[0];

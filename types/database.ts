@@ -10,6 +10,20 @@ export type ImageKind = "avant" | "pendant" | "apres";
 //                   evite_sl = je suis sorti et le trade est reparti sur le SL (perte évitée)
 export type SortiePrematuree = "rate_tp" | "evite_sl";
 
+// Gourmand : je vise plus de 1,5R.
+//   tp        = le trade a atteint mon TP gourmand (gourmandise payante)
+//   retour_sl = le trade est arrivé à 1,5R puis est revenu au SL (gourmandise perdante)
+export type GourmandResultat = "tp" | "retour_sl";
+export const GOURMAND_REASONS: { value: string; label: string }[] = [
+  { value: "tendance_htf", label: "Tendance HTF forte" },
+  { value: "liquidite_loin", label: "Liquidité cible éloignée" },
+  { value: "fvg_htf", label: "FVG / zone HTF comme cible" },
+  { value: "momentum", label: "Fort momentum / impulsion" },
+  { value: "bos", label: "Cassure de structure (BOS) claire" },
+  { value: "session_volatile", label: "Session très volatile (NY / news)" },
+  { value: "range_large", label: "Range large" },
+];
+
 export type Compte = {
   id: string;
   user_id: string;
@@ -73,6 +87,9 @@ export type Trade = {
   niveau_timeframes: Timeframe[];
   respect_plan: boolean;
   sortie_prematuree: SortiePrematuree | null;
+  gourmand: boolean;
+  gourmand_resultat: GourmandResultat | null;
+  gourmand_raison: string | null;
   commentaire: string | null;
   partial_exits: PartialExit[];
   created_at: string;
@@ -141,6 +158,9 @@ type TradeInsert = {
   niveau_timeframes?: Timeframe[];
   respect_plan?: boolean;
   sortie_prematuree?: SortiePrematuree | null;
+  gourmand?: boolean;
+  gourmand_resultat?: GourmandResultat | null;
+  gourmand_raison?: string | null;
   commentaire?: string | null;
   created_at?: string;
   updated_at?: string;
