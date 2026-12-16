@@ -4,10 +4,11 @@ import { TradeForm } from "@/components/forms/trade-form";
 
 export default async function NewTradePage() {
   const supabase = await createClient();
-  const [{ data: comptes }, { data: setups }, { data: niveaux }] = await Promise.all([
+  const [{ data: comptes }, { data: setups }, { data: niveaux }, { data: raisons }] = await Promise.all([
     supabase.from("comptes").select("*").order("created_at"),
     supabase.from("setups").select("*").order("nom"),
     supabase.from("niveaux").select("*").order("nom"),
+    supabase.from("raisons").select("*").order("nom"),
   ]);
   const cookiePairs = (await cookies()).get("pref_pairs")?.value;
   const pairesRapides = cookiePairs !== undefined ? cookiePairs.split(",").filter(Boolean) : ["EURUSD", "NAS100"];
@@ -20,7 +21,7 @@ export default async function NewTradePage() {
           <p className="mt-1 text-sm text-muted-foreground">Contexte → Exécution → Technique &amp; visuels</p>
         </div>
       </div>
-      <TradeForm comptes={comptes ?? []} setups={setups ?? []} niveaux={niveaux ?? []} pairesRapides={pairesRapides} />
+      <TradeForm comptes={comptes ?? []} setups={setups ?? []} niveaux={niveaux ?? []} raisons={raisons ?? []} pairesRapides={pairesRapides} />
     </div>
   );
 }

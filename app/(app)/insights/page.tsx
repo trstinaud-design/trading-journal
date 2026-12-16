@@ -2,7 +2,6 @@ import { Lightbulb, AlertTriangle, CheckCircle2, Info, Sparkles } from "lucide-r
 import { createClient } from "@/lib/supabase/server";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { combineBy, combineWithTimeframes, generateAdvice, perPairPlaybook, pairNarrative, gourmandStats, type Advice, type PairPlaybook, type GourmandStats } from "@/lib/analytics/insights";
-import { GOURMAND_REASONS } from "@/types/database";
 import { cn } from "@/lib/utils/cn";
 import type { Trade, Setup, Niveau } from "@/types/database";
 
@@ -24,15 +23,17 @@ const TONE_STYLES: Record<Advice["tone"], { bg: string; icon: React.ElementType;
 
 export default async function InsightsPage() {
   const supabase = await createClient();
-  const [{ data: trades }, { data: setups }, { data: niveaux }] = await Promise.all([
+  const [{ data: trades }, { data: setups }, { data: niveaux }, { data: raisons }] = await Promise.all([
     supabase.from("trades").select("*").order("date_entree"),
     supabase.from("setups").select("id, nom"),
     supabase.from("niveaux").select("id, nom"),
+    supabase.from("raisons").select("id, nom"),
   ]);
 
   const list = (trades as Trade[]) ?? [];
   const setupLabels = Object.fromEntries((setups as Pick<Setup, "id" | "nom">[] ?? []).map((s) => [s.id, s.nom]));
   const niveauLabels = Object.fromEntries((niveaux as Pick<Niveau, "id" | "nom">[] ?? []).map((n) => [n.id, n.nom]));
+  const raisonLabels = Object.fromEntries(((raisons as { id: string; nom: string }[]) ?? []).map((r) => [r.id, r.nom]));
   const allLabels: Record<string, Record<string, string>> = {
     setup_id: setupLabels,
     niveau_id: niveauLabels,
@@ -42,7 +43,7 @@ export default async function InsightsPage() {
 
   const advice = generateAdvice(list, { setup: setupLabels, niveau: niveauLabels });
   const pairPlays = perPairPlaybook(list, setupLabels, niveauLabels);
-  const gourmand = gourmandStats(list, Object.fromEntries(GOURMAND_REASONS.map((r) => [r.value, r.label])));
+  const gourmand = gourmandStats(list, raisonLabels);
 
   const bySetupNiveau = combineBy(list, ["setup_id", "niveau_id"], allLabels, 3);
   const bySetupNiveauSession = combineBy(list, ["setup_id", "niveau_id", "session"], allLabels, 2);

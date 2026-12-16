@@ -14,15 +14,14 @@ export type SortiePrematuree = "rate_tp" | "evite_sl";
 //   tp        = le trade a atteint mon TP gourmand (gourmandise payante)
 //   retour_sl = le trade est arrivé à 1,5R puis est revenu au SL (gourmandise perdante)
 export type GourmandResultat = "tp" | "retour_sl";
-export const GOURMAND_REASONS: { value: string; label: string }[] = [
-  { value: "tendance_htf", label: "Tendance HTF forte" },
-  { value: "liquidite_loin", label: "Liquidité cible éloignée" },
-  { value: "fvg_htf", label: "FVG / zone HTF comme cible" },
-  { value: "momentum", label: "Fort momentum / impulsion" },
-  { value: "bos", label: "Cassure de structure (BOS) claire" },
-  { value: "session_volatile", label: "Session très volatile (NY / news)" },
-  { value: "range_large", label: "Range large" },
-];
+
+// Raisons (gourmand) : définies par l'utilisateur, comme les setups/niveaux.
+export type Raison = {
+  id: string;
+  user_id: string;
+  nom: string;
+  created_at: string;
+};
 
 export type Compte = {
   id: string;

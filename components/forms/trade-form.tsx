@@ -15,14 +15,14 @@ import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ImageDropzone } from "./image-dropzone";
 import { MultiDynamicSelect } from "./multi-dynamic-select";
+import { SingleDynamicSelect } from "./single-dynamic-select";
 import { PerItemTimeframes } from "./per-item-timeframes";
 import { PartialExitsEditor } from "./partial-exits";
 import { autoLotSize, riskPctFromLots } from "@/lib/utils/pip-value";
 import { sessionFromHour } from "@/lib/utils/session-from-time";
 import { cn } from "@/lib/utils/cn";
 import { pairIcons } from "@/components/ui/pair-flag";
-import { GOURMAND_REASONS } from "@/types/database";
-import type { Compte, Setup, Niveau, ImageKind, PartialExit, Trade } from "@/types/database";
+import type { Compte, Setup, Niveau, Raison, ImageKind, PartialExit, Trade } from "@/types/database";
 
 const schema = z.object({
   compte_id: z.string().uuid(),
@@ -119,6 +119,7 @@ type Props = {
   comptes: Compte[];
   setups: Setup[];
   niveaux: Niveau[];
+  raisons?: Raison[];
   /** Fournir un trade existant pour passer en mode édition. */
   initialTrade?: Trade;
   /** URLs signées des images déjà enregistrées (mode édition). */
@@ -127,12 +128,13 @@ type Props = {
   pairesRapides?: string[];
 };
 
-export function TradeForm({ comptes, setups: initialSetups, niveaux: initialNiveaux, initialTrade, existingImages, pairesRapides }: Props) {
+export function TradeForm({ comptes, setups: initialSetups, niveaux: initialNiveaux, raisons: initialRaisons = [], initialTrade, existingImages, pairesRapides }: Props) {
   // Uniquement les paires de l'utilisateur (gérées dans Comptes). Aucune liste par défaut.
   const quickPairs = pairesRapides ?? [];
   const router = useRouter();
   const [setups, setSetups] = useState(initialSetups);
   const [niveaux, setNiveaux] = useState(initialNiveaux);
+  const [raisons, setRaisons] = useState(initialRaisons);
   const [images, setImages] = useState<Record<ImageKind, File | null>>({ avant: null, pendant: null, apres: null });
   const [submitting, setSubmitting] = useState(false);
   // Quelle valeur l'utilisateur pilote : 'risk' → calcule les lots ; 'lots' → calcule le risque.
@@ -694,15 +696,20 @@ export function TradeForm({ comptes, setups: initialSetups, niveaux: initialNive
                   }} />
                 </div>
                 <div>
-                  <Label className="text-[11px] text-muted-foreground">Pourquoi avoir visé plus ?</Label>
-                  <Controller name="gourmand_raison" control={control} render={({ field }) => (
-                    <Select value={field.value ?? ""} onValueChange={(v) => field.onChange(v || null)}>
-                      <SelectTrigger className="mt-1.5 h-9"><SelectValue placeholder="Choisir une raison…" /></SelectTrigger>
-                      <SelectContent>
-                        {GOURMAND_REASONS.map((r) => <SelectItem key={r.value} value={r.value}>{r.label}</SelectItem>)}
-                      </SelectContent>
-                    </Select>
-                  )} />
+                  <Label className="text-[11px] text-muted-foreground">Pourquoi avoir visé plus ? <span className="text-muted-foreground/70">(tes raisons)</span></Label>
+                  <div className="mt-1.5">
+                    <Controller name="gourmand_raison" control={control} render={({ field }) => (
+                      <SingleDynamicSelect
+                        table="raisons"
+                        label="raison"
+                        placeholder="Choisir une raison…"
+                        options={raisons.map((r) => ({ id: r.id, nom: r.nom }))}
+                        value={field.value ?? null}
+                        onChange={field.onChange}
+                        onCreated={(opt) => setRaisons((prev) => [...prev, { ...opt, user_id: "", created_at: "" }])}
+                      />
+                    )} />
+                  </div>
                 </div>
               </div>
             )}
