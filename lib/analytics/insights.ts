@@ -165,6 +165,24 @@ export function perPairPlaybook(
     });
 }
 
+export type CrtTfStat = { tf: string; n: number; atteint: number; rate: number };
+export type CrtStats = { total: number; atteint: number; rate: number; byTf: CrtTfStat[] };
+const CRT_TF_LBL: Record<string, string> = { "1h": "H1", "4h": "H4", daily: "Daily" };
+
+/** Fiabilité du CRT : % des CRT qui atteignent leur TP final, global et par timeframe. */
+export function crtStats(trades: Trade[]): CrtStats {
+  const c = trades.filter((t) => t.crt && (t.crt_tp_atteint === "oui" || t.crt_tp_atteint === "non"));
+  const atteint = c.filter((t) => t.crt_tp_atteint === "oui").length;
+  const total = c.length;
+  const map = new Map<string, Trade[]>();
+  for (const t of c) { const k = t.crt_tf ?? "—"; (map.get(k) ?? map.set(k, []).get(k)!).push(t); }
+  const byTf = [...map.entries()].map(([tf, ts]) => {
+    const a = ts.filter((t) => t.crt_tp_atteint === "oui").length;
+    return { tf: CRT_TF_LBL[tf] ?? tf, n: ts.length, atteint: a, rate: Math.round((ts.length ? a / ts.length : 0) * 100) };
+  }).sort((a, b) => b.rate - a.rate || b.n - a.n);
+  return { total, atteint, rate: total ? Math.round((atteint / total) * 100) : 0, byTf };
+}
+
 export type GourmandReasonStat = { reason: string; n: number; tp: number; tpRate: number };
 export type GourmandStats = { total: number; tp: number; retourSl: number; tpRate: number; byReason: GourmandReasonStat[] };
 

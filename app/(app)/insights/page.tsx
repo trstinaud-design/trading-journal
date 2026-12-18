@@ -1,7 +1,7 @@
 import { Lightbulb, AlertTriangle, CheckCircle2, Info, Sparkles } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { combineBy, combineWithTimeframes, generateAdvice, perPairPlaybook, pairNarrative, gourmandStats, type Advice, type PairPlaybook, type GourmandStats } from "@/lib/analytics/insights";
+import { combineBy, combineWithTimeframes, generateAdvice, perPairPlaybook, pairNarrative, gourmandStats, crtStats, type Advice, type PairPlaybook, type GourmandStats, type CrtStats } from "@/lib/analytics/insights";
 import { cn } from "@/lib/utils/cn";
 import type { Trade, Setup, Niveau } from "@/types/database";
 
@@ -44,6 +44,7 @@ export default async function InsightsPage() {
   const advice = generateAdvice(list, { setup: setupLabels, niveau: niveauLabels });
   const pairPlays = perPairPlaybook(list, setupLabels, niveauLabels);
   const gourmand = gourmandStats(list, raisonLabels);
+  const crt = crtStats(list);
 
   const bySetupNiveau = combineBy(list, ["setup_id", "niveau_id"], allLabels, 3);
   const bySetupNiveauSession = combineBy(list, ["setup_id", "niveau_id", "session"], allLabels, 2);
@@ -107,6 +108,17 @@ export default async function InsightsPage() {
         </section>
       )}
 
+      {/* ============ CRT ============ */}
+      {crt.total >= 2 && (
+        <section className="space-y-3">
+          <div>
+            <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">📐 CRT — fiabilité du biais</h2>
+            <p className="text-xs text-muted-foreground">Quand un CRT apparaît, à quelle fréquence atteint-il son TP final (liquidité opposée), par timeframe — même si tu ne l'as pas visé.</p>
+          </div>
+          <CrtCard c={crt} />
+        </section>
+      )}
+
       {/* ============ GOURMANDISE ============ */}
       {gourmand.total >= 2 && (
         <section className="space-y-3">
@@ -160,6 +172,39 @@ export default async function InsightsPage() {
         </section>
       )}
     </div>
+  );
+}
+
+function CrtCard({ c }: { c: CrtStats }) {
+  return (
+    <Card className="card-glass">
+      <CardContent className="space-y-3 p-5">
+        <div className="flex items-end justify-between gap-3">
+          <div>
+            <p className="font-display text-4xl font-bold tabular-nums text-sky-400">{c.rate}%</p>
+            <p className="mt-0.5 text-xs text-muted-foreground">des CRT atteignent leur TP final <span className="tabular-nums">({c.atteint}/{c.total})</span></p>
+          </div>
+        </div>
+        {c.byTf.length > 0 && (
+          <div>
+            <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Par timeframe</p>
+            <ul className="space-y-1">
+              {c.byTf.map((t) => (
+                <li key={t.tf} className="flex items-center justify-between gap-2 text-xs">
+                  <span className="font-medium">{t.tf}</span>
+                  <span className={cn("flex-shrink-0 font-mono tabular-nums", t.rate >= 50 ? "text-sky-400" : "text-rose-400")}>
+                    {t.rate}% TP final · {t.atteint}/{t.n}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+        <p className="text-[11px] text-muted-foreground">
+          {c.total < 5 ? "Continue à logger tes CRT pour un taux fiable." : "Les timeframes à fort % sont ceux où le biais CRT est le plus sûr pour viser le TP final."}
+        </p>
+      </CardContent>
+    </Card>
   );
 }
 

@@ -22,6 +22,7 @@ import { autoLotSize, riskPctFromLots } from "@/lib/utils/pip-value";
 import { sessionFromHour } from "@/lib/utils/session-from-time";
 import { cn } from "@/lib/utils/cn";
 import { pairIcons } from "@/components/ui/pair-flag";
+import { CRT_TF_OPTIONS } from "@/types/database";
 import type { Compte, Setup, Niveau, Raison, ImageKind, PartialExit, Trade } from "@/types/database";
 
 const schema = z.object({
@@ -50,6 +51,9 @@ const schema = z.object({
   gourmand: z.boolean().default(false),
   gourmand_resultat: z.enum(["tp", "retour_sl"]).nullable().default(null),
   gourmand_raison: z.string().nullable().default(null),
+  crt: z.boolean().default(false),
+  crt_tf: z.enum(["1h", "4h", "daily"]).nullable().default(null),
+  crt_tp_atteint: z.enum(["oui", "non"]).nullable().default(null),
   commentaire: z.string().nullable(),
   partial_exits: z.array(z.object({ price: z.number(), pct: z.number(), r_partial: z.number() })).default([]),
 });
@@ -174,6 +178,9 @@ export function TradeForm({ comptes, setups: initialSetups, niveaux: initialNive
       gourmand: initialTrade.gourmand ?? false,
       gourmand_resultat: initialTrade.gourmand_resultat ?? null,
       gourmand_raison: initialTrade.gourmand_raison ?? null,
+      crt: initialTrade.crt ?? false,
+      crt_tf: initialTrade.crt_tf ?? null,
+      crt_tp_atteint: initialTrade.crt_tp_atteint ?? null,
       commentaire: initialTrade.commentaire ?? "",
       partial_exits: initialTrade.partial_exits ?? [],
     } : {
@@ -200,6 +207,9 @@ export function TradeForm({ comptes, setups: initialSetups, niveaux: initialNive
       gourmand: false,
       gourmand_resultat: null,
       gourmand_raison: null,
+      crt: false,
+      crt_tf: null,
+      crt_tp_atteint: null,
       commentaire: "",
       partial_exits: [],
     },
@@ -304,6 +314,7 @@ export function TradeForm({ comptes, setups: initialSetups, niveaux: initialNive
     return risk > 0 ? reward / risk : null;
   }, [prixEntree, stopLoss, takeProfit]);
   const gourmand = watch("gourmand");
+  const crt = watch("crt");
   useEffect(() => {
     if (skipAuto.current) return;
     if (rr !== null && rr > 1.55 && !watch("gourmand")) setValue("gourmand", true);
@@ -644,6 +655,81 @@ export function TradeForm({ comptes, setups: initialSetups, niveaux: initialNive
                 <p className="mt-1 text-[11px] text-muted-foreground">TP raté = tu es sorti et ça a touché le vrai TP · SL évité = tu es sorti et c'est reparti au SL</p>
               </div>
             </div>
+          </div>
+
+          {/* ── CRT (Candle Range Theory) ── */}
+          <div className={cn("rounded-xl border p-4 transition-colors", crt ? "border-sky-500/40 bg-sky-500/10" : "border-border")}>
+            <div className="flex flex-wrap items-center gap-3">
+              <Controller name="crt" control={control} render={({ field }) => (
+                <button
+                  type="button"
+                  onClick={() => field.onChange(!field.value)}
+                  className={cn(
+                    "rounded-full border px-3.5 py-1.5 text-sm font-semibold transition-colors",
+                    field.value ? "border-sky-500 bg-sky-500/20 text-sky-300" : "border-border text-muted-foreground hover:bg-accent",
+                  )}
+                >
+                  CRT{field.value ? " · activé" : ""}
+                </button>
+              )} />
+              <span className="text-xs text-muted-foreground">Biais Candle Range Theory (bougie HTF).</span>
+            </div>
+
+            {crt && (
+              <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                <div>
+                  <Label className="text-[11px] text-muted-foreground">Timeframe du CRT</Label>
+                  <Controller name="crt_tf" control={control} render={({ field }) => {
+                    const cur = field.value ?? null;
+                    return (
+                      <div className="flex flex-wrap gap-1.5 pt-1.5">
+                        {CRT_TF_OPTIONS.map((o) => (
+                          <button
+                            key={o.value}
+                            type="button"
+                            onClick={() => field.onChange(cur === o.value ? null : o.value)}
+                            className={cn(
+                              "rounded-full border px-2.5 py-1 text-xs font-medium transition-colors",
+                              cur === o.value ? "border-sky-500 bg-sky-500/15 text-sky-300" : "border-border text-muted-foreground hover:bg-accent",
+                            )}
+                          >
+                            {o.label}
+                          </button>
+                        ))}
+                      </div>
+                    );
+                  }} />
+                </div>
+                <div>
+                  <Label className="text-[11px] text-muted-foreground">TP final du CRT atteint ?</Label>
+                  <Controller name="crt_tp_atteint" control={control} render={({ field }) => {
+                    const opts: { v: "oui" | "non"; label: string; active: string }[] = [
+                      { v: "oui", label: "Oui", active: "border-emerald-500 bg-emerald-500/15 text-emerald-300" },
+                      { v: "non", label: "Non", active: "border-rose-500 bg-rose-500/15 text-rose-300" },
+                    ];
+                    const cur = field.value ?? null;
+                    return (
+                      <div className="flex flex-wrap gap-1.5 pt-1.5">
+                        {opts.map((o) => (
+                          <button
+                            key={o.v}
+                            type="button"
+                            onClick={() => field.onChange(cur === o.v ? null : o.v)}
+                            className={cn(
+                              "rounded-full border px-2.5 py-1 text-xs font-medium transition-colors",
+                              cur === o.v ? o.active : "border-border text-muted-foreground hover:bg-accent",
+                            )}
+                          >
+                            {o.label}
+                          </button>
+                        ))}
+                      </div>
+                    );
+                  }} />
+                </div>
+              </div>
+            )}
+            <p className="mt-2 text-[11px] text-muted-foreground">TP final = l'extrémité opposée du range CRT (liquidité visée), même si tu ne l'as pas visée toi-même.</p>
           </div>
 
           {/* ── Gourmand (vise > 1,5R) ── */}

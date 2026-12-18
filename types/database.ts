@@ -15,6 +15,14 @@ export type SortiePrematuree = "rate_tp" | "evite_sl";
 //   retour_sl = le trade est arrivé à 1,5R puis est revenu au SL (gourmandise perdante)
 export type GourmandResultat = "tp" | "retour_sl";
 
+// CRT (Candle Range Theory) — biais sur bougie HTF.
+export type CrtTf = "1h" | "4h" | "daily";
+export const CRT_TF_OPTIONS: { value: CrtTf; label: string }[] = [
+  { value: "1h", label: "H1" },
+  { value: "4h", label: "H4" },
+  { value: "daily", label: "Daily" },
+];
+
 // Raisons (gourmand) : définies par l'utilisateur, comme les setups/niveaux.
 export type Raison = {
   id: string;
@@ -89,6 +97,9 @@ export type Trade = {
   gourmand: boolean;
   gourmand_resultat: GourmandResultat | null;
   gourmand_raison: string | null;
+  crt: boolean;
+  crt_tf: CrtTf | null;
+  crt_tp_atteint: "oui" | "non" | null;
   commentaire: string | null;
   partial_exits: PartialExit[];
   created_at: string;
@@ -160,6 +171,9 @@ type TradeInsert = {
   gourmand?: boolean;
   gourmand_resultat?: GourmandResultat | null;
   gourmand_raison?: string | null;
+  crt?: boolean;
+  crt_tf?: CrtTf | null;
+  crt_tp_atteint?: "oui" | "non" | null;
   commentaire?: string | null;
   created_at?: string;
   updated_at?: string;
